@@ -1,0 +1,60 @@
+{
+  "name": "Track",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Title"
+    },
+    "bpm": {
+      "type": "number",
+      "title": "BPM"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "title": "Duration (seconds)"
+    },
+    "genre": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Genre Tags"
+    },
+    "lyrics": {
+      "type": "string",
+      "title": "Lyrics"
+    },
+    "cover_image": {
+      "type": "string",
+      "title": "Cover Image URL"
+    },
+    "audio_file": {
+      "type": "string",
+      "title": "Audio File URL"
+    },
+    "release_type": {
+      "type": "string",
+      "enum": [
+        "single",
+        "album_track"
+      ],
+      "title": "Release Type"
+    },
+    "album_id": {
+      "type": "string",
+      "title": "Album ID"
+    },
+    "track_number": {
+      "type": "number",
+      "title": "Track Number"
+    },
+    "key": {
+      "type": "string",
+      "title": "Musical Key"
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

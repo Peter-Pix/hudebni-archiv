@@ -5,7 +5,14 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-// Add page imports here
+import Layout from './components/Layout';
+import Dashboard from './pages/Dashboard';
+import AddContent from './pages/AddContent';
+import TrackDetail from './pages/TrackDetail';
+import AlbumDetail from './pages/AlbumDetail';
+import AddAlbumTrack from './pages/AddAlbumTrack';
+import EditTrack from './pages/EditTrack';
+import Settings from './pages/Settings';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -33,8 +40,16 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
-      <Route path="*" element={<PageNotFound />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/add" element={<AddContent />} />
+        <Route path="/track/:id" element={<TrackDetail />} />
+        <Route path="/track/:id/edit" element={<EditTrack />} />
+        <Route path="/album/:id" element={<AlbumDetail />} />
+        <Route path="/album/:albumId/add-track" element={<AddAlbumTrack />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<PageNotFound />} />
+      </Route>
     </Routes>
   );
 };

@@ -1,0 +1,19 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user"
+      ],
+      "title": "Role"
+    },
+    "show_advanced_stats": {
+      "type": "boolean",
+      "title": "Show Advanced Stats",
+      "default": false
+    }
+  }
+}
