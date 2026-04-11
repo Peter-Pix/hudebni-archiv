@@ -1,0 +1,22 @@
+{
+  "name": "PlaylistTrack",
+  "type": "object",
+  "properties": {
+    "playlist_id": {
+      "type": "string",
+      "title": "Playlist ID"
+    },
+    "track_id": {
+      "type": "string",
+      "title": "Track ID"
+    },
+    "order": {
+      "type": "number",
+      "title": "Po\u0159ad\u00ed"
+    }
+  },
+  "required": [
+    "playlist_id",
+    "track_id"
+  ]
+}

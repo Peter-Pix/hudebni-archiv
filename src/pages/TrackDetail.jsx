@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import WaveformPlayer from "@/components/WaveformPlayer";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2 } from "lucide-react";
+import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic } from "lucide-react";
+import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ export default function TrackDetail() {
   const [album, setAlbum] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [showPlaylist, setShowPlaylist] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -136,7 +138,15 @@ export default function TrackDetail() {
       )}
 
       {/* Actions */}
+      {showPlaylist && (
+        <AddToPlaylistModal trackId={track.id} onClose={() => setShowPlaylist(false)} />
+      )}
+
       <div className="flex items-center gap-3 pt-4 border-t border-border/30">
+        <Button variant="outline" size="sm" onClick={() => setShowPlaylist(true)}>
+          <ListMusic className="w-3.5 h-3.5 mr-2" />
+          Přidat do playlistu
+        </Button>
         <Button variant="outline" size="sm" onClick={() => navigate(`/track/${track.id}/edit`)}>
           <Pencil className="w-3.5 h-3.5 mr-2" />
           Upravit

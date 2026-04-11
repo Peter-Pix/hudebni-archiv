@@ -14,6 +14,8 @@ import AddAlbumTrack from './pages/AddAlbumTrack';
 import EditTrack from './pages/EditTrack';
 import Settings from './pages/Settings';
 import Timeline from './pages/Timeline';
+import Playlists from './pages/Playlists';
+import PlaylistDetail from './pages/PlaylistDetail';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -50,6 +52,8 @@ const AuthenticatedApp = () => {
         <Route path="/album/:albumId/add-track" element={<AddAlbumTrack />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/timeline" element={<Timeline />} />
+        <Route path="/playlists" element={<Playlists />} />
+        <Route path="/playlist/:id" element={<PlaylistDetail />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

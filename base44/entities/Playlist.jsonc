@@ -1,0 +1,21 @@
+{
+  "name": "Playlist",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "N\u00e1zev"
+    },
+    "description": {
+      "type": "string",
+      "title": "Popis"
+    },
+    "cover_image": {
+      "type": "string",
+      "title": "Obr\u00e1zek"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
