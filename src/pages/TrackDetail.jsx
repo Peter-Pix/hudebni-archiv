@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
+import WaveformPlayer from "@/components/WaveformPlayer";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, Play, Pause } from "lucide-react";
+import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -17,37 +18,7 @@ export default function TrackDetail() {
   const [album, setAlbum] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [audio] = useState(() => new Audio());
 
-  useEffect(() => {
-    async function load() {
-      const tracks = await base44.entities.Track.filter({ id });
-      if (tracks.length > 0) {
-        setTrack(tracks[0]);
-        if (tracks[0].album_id) {
-          const albums = await base44.entities.Album.filter({ id: tracks[0].album_id });
-          if (albums.length > 0) setAlbum(albums[0]);
-        }
-      }
-      setLoading(false);
-    }
-    load();
-    return () => { audio.pause(); audio.src = ''; };
-  }, [id]);
-
-  function togglePlay() {
-    if (!track?.audio_file) return;
-    if (playing) {
-      audio.pause();
-      setPlaying(false);
-    } else {
-      audio.src = track.audio_file;
-      audio.play();
-      setPlaying(true);
-      audio.onended = () => setPlaying(false);
-    }
-  }
 
   async function handleDelete() {
     setDeleting(true);
@@ -101,14 +72,7 @@ export default function TrackDetail() {
               <Music className="w-12 h-12 text-muted-foreground/50" />
             </div>
           )}
-          {track.audio_file && (
-            <button
-              onClick={togglePlay}
-              className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity"
-            >
-              {playing ? <Pause className="w-10 h-10 text-white" /> : <Play className="w-10 h-10 text-white fill-white" />}
-            </button>
-          )}
+
         </div>
 
         <div className="flex-1 min-w-0">
@@ -125,6 +89,14 @@ export default function TrackDetail() {
           </div>
         </div>
       </div>
+
+      {/* Waveform Player */}
+      {track.audio_file && (
+        <div className="mb-6">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Přehrávač</h3>
+          <WaveformPlayer audioUrl={track.audio_file} />
+        </div>
+      )}
 
       {/* Genre tags */}
       {(track.genre || []).length > 0 && (
