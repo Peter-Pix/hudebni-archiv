@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Plus, Search, Disc3 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import StatsPanel from "@/components/dashboard/StatsPanel";
-import TrackRow from "@/components/dashboard/TrackRow";
+import TrackCard from "@/components/dashboard/TrackCard";
 import AlbumCard from "@/components/dashboard/AlbumCard";
 
 export default function Dashboard() {
@@ -139,10 +139,9 @@ export default function Dashboard() {
         ) : (
           <div className="space-y-1">
             {filteredSingles.map((track, i) => (
-              <TrackRow key={track.id} track={track} index={i} />
+              <TrackCard key={track.id} track={track} index={i} />
             ))}
           </div>
-        )}
       </section>
     </div>
   );

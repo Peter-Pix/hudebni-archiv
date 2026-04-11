@@ -19,6 +19,21 @@ export default function TrackDetail() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    async function load() {
+      const tracks = await base44.entities.Track.filter({ id });
+      if (tracks.length > 0) {
+        const t = tracks[0];
+        setTrack(t);
+        if (t.album_id) {
+          const albums = await base44.entities.Album.filter({ id: t.album_id });
+          if (albums.length > 0) setAlbum(albums[0]);
+        }
+      }
+      setLoading(false);
+    }
+    load();
+  }, [id]);
 
   async function handleDelete() {
     setDeleting(true);

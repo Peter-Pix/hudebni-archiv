@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Disc3, Plus, Trash2, Loader2 } from "lucide-react";
+import { ArrowLeft, Disc3, Plus, Trash2, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatTotalDuration } from "@/lib/formatters";
-import TrackRow from "@/components/dashboard/TrackRow";
+import TrackCard from "@/components/dashboard/TrackCard";
+import BulkImportModal from "@/components/album/BulkImportModal";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
@@ -17,6 +19,12 @@ export default function AlbumDetail() {
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+
+  async function loadTracks() {
+    const allTracks = await base44.entities.Track.filter({ album_id: id }, 'track_number');
+    setTracks(allTracks);
+  }
 
   useEffect(() => {
     async function load() {
@@ -35,15 +43,21 @@ export default function AlbumDetail() {
     tracks.reduce((sum, t) => sum + (t.duration_seconds || 0), 0), [tracks]
   );
 
+  async function handleDragEnd(result) {
+    if (!result.destination) return;
+    const reordered = Array.from(tracks);
+    const [moved] = reordered.splice(result.source.index, 1);
+    reordered.splice(result.destination.index, 0, moved);
+    setTracks(reordered);
+    // persist new track_numbers
+    for (let i = 0; i < reordered.length; i++) {
+      await base44.entities.Track.update(reordered[i].id, { track_number: i + 1 });
+    }
+  }
+
   async function handleDelete() {
     setDeleting(true);
     // Delete all album tracks first
-    for (const t of tracks) {
-      await base44.entities.Track.delete(t.id);
-    }
-    await base44.entities.Album.delete(album.id);
-    navigate('/');
-  }
 
   if (loading) {
     return (
@@ -98,17 +112,35 @@ export default function AlbumDetail() {
         </div>
       </div>
 
+      {/* Bulk Import Modal */}
+      {showImport && (
+        <BulkImportModal
+          albumId={id}
+          onClose={() => setShowImport(false)}
+          onImported={loadTracks}
+        />
+      )}
+
       {/* Track list */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Skladby</h3>
-          <Link
-            to={`/album/${album.id}/add-track`}
-            className="flex items-center gap-1.5 text-xs text-primary hover:underline"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Přidat skladbu
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowImport(true)}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Importovat singly
+            </button>
+            <Link
+              to={`/album/${album.id}/add-track`}
+              className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Přidat skladbu
+            </Link>
+          </div>
         </div>
         {tracks.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
@@ -116,11 +148,32 @@ export default function AlbumDetail() {
             <p className="text-sm">Album zatím nemá žádné skladby</p>
           </div>
         ) : (
-          <div className="space-y-1">
-            {tracks.map((track, i) => (
-              <TrackRow key={track.id} track={track} index={i} />
-            ))}
-          </div>
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="album-tracks">
+              {(provided) => (
+                <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-1">
+                  {tracks.map((track, i) => (
+                    <Draggable key={track.id} draggableId={track.id} index={i}>
+                      {(provided, snapshot) => (
+                        <div
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          className={snapshot.isDragging ? 'opacity-80 scale-[0.98]' : ''}
+                        >
+                          <TrackCard
+                            track={track}
+                            index={i}
+                            dragHandle={provided.dragHandleProps}
+                          />
+                        </div>
+                      )}
+                    </Draggable>
+                  ))}
+                  {provided.placeholder}
+                </div>
+              )}
+            </Droppable>
+          </DragDropContext>
         )}
       </div>
 

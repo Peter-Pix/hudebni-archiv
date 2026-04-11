@@ -1,9 +1,10 @@
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { Music, Disc3, Settings, Plus, LayoutDashboard } from "lucide-react";
+import { Disc3, Settings, Plus, LayoutDashboard, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { path: "/", label: "Diskografie", icon: LayoutDashboard },
+  { path: "/timeline", label: "Časová osa", icon: Clock },
   { path: "/settings", label: "Nastavení", icon: Settings },
 ];
 
