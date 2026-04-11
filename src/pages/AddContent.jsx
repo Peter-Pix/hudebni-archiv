@@ -39,10 +39,11 @@ export default function AddContent() {
   const [albumDescription, setAlbumDescription] = useState("");
   const [albumSaving, setAlbumSaving] = useState(false);
 
-  function handleFileProcessed({ bpm: detectedBpm, duration: dur, fileUrl }) {
+  function handleFileProcessed({ bpm: detectedBpm, duration: dur, fileUrl, key: detectedKey }) {
     setBpm(detectedBpm.toString());
     setDuration(dur);
     setAudioFile(fileUrl);
+    if (detectedKey) setKey(detectedKey);
   }
 
   function toggleGenre(g, list, setList) {
@@ -96,7 +97,12 @@ export default function AddContent() {
 
         <TabsContent value="single" className="space-y-6">
           {/* Audio Upload */}
-          <AudioUploader onFileProcessed={handleFileProcessed} isProcessing={isProcessing} setIsProcessing={setIsProcessing} />
+          <AudioUploader
+            onFileProcessed={handleFileProcessed}
+            isProcessing={isProcessing}
+            setIsProcessing={setIsProcessing}
+            onTitleDetected={v => { if (!title) setTitle(v); }}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-6">
             <CoverUploader value={coverImage} onChange={setCoverImage} />

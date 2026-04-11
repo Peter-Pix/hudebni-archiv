@@ -1,10 +1,10 @@
 import { useState, useRef } from "react";
 import { Upload, FileAudio, Loader2, Check } from "lucide-react";
-import { detectBpm, getAudioDuration } from "@/lib/bpmDetector";
+import { analyzeAudio, getAudioDuration } from "@/lib/bpmDetector";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
 
-export default function AudioUploader({ onFileProcessed, isProcessing, setIsProcessing }) {
+export default function AudioUploader({ onFileProcessed, isProcessing, setIsProcessing, onTitleDetected }) {
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState(null);
   const [status, setStatus] = useState(null); // 'analyzing' | 'uploading' | 'done'
@@ -14,27 +14,35 @@ export default function AudioUploader({ onFileProcessed, isProcessing, setIsProc
     if (!file || !file.type.includes('audio')) return;
     
     setFileName(file.name);
-    setIsProcessing(true);
     
+    // Auto-fill title from filename (strip extension)
+    if (onTitleDetected) {
+      const nameWithoutExt = file.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ').trim();
+      onTitleDetected(nameWithoutExt);
+    }
+
     // Step 1: Get duration
     setStatus('analyzing');
     const duration = await getAudioDuration(file);
-    
-    // Step 2: Detect BPM
+
+    // Step 2: Analyze BPM + Key
     let bpm = 120;
+    let key = null;
     try {
-      bpm = await detectBpm(file);
+      const result = await analyzeAudio(file);
+      bpm = result.bpm;
+      key = result.key;
     } catch (e) {
-      console.warn('BPM detection failed, using default', e);
+      console.warn('Audio analysis failed', e);
     }
-    
+
     // Step 3: Upload file
     setStatus('uploading');
     const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    
+
     setStatus('done');
     setIsProcessing(false);
-    onFileProcessed({ bpm, duration, fileUrl: file_url });
+    onFileProcessed({ bpm, duration, fileUrl: file_url, key });
   }
 
   function handleDrop(e) {
@@ -80,7 +88,7 @@ export default function AudioUploader({ onFileProcessed, isProcessing, setIsProc
           {status === 'analyzing' && (
             <div className="flex items-center gap-1.5 text-xs text-amber-400">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Analyzuji BPM...
+              Analyzuji BPM & tóninu...
             </div>
           )}
           {status === 'uploading' && (
