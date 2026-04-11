@@ -27,9 +27,11 @@ export default function WaveformPlayer({ audioUrl }) {
     const ctx = new AudioCtx();
 
     // Fallback: if decoding takes too long, just show player without waveform
+    const safeClose = () => { if (ctx.state !== 'closed') ctx.close(); };
+
     const timeout = setTimeout(() => {
       setLoading(false);
-      ctx.close();
+      safeClose();
     }, 8000);
 
     const xhr = new XMLHttpRequest();
@@ -42,12 +44,12 @@ export default function WaveformPlayer({ audioUrl }) {
           const data = decoded.getChannelData(0);
           const peaks = buildPeaks(data, 200);
           setWaveform(peaks);
-          ctx.close();
+          safeClose();
           setLoading(false);
         })
-        .catch(() => { ctx.close(); setLoading(false); });
+        .catch(() => { safeClose(); setLoading(false); });
     };
-    xhr.onerror = () => { clearTimeout(timeout); ctx.close(); setLoading(false); };
+    xhr.onerror = () => { clearTimeout(timeout); safeClose(); setLoading(false); };
     xhr.send();
 
     return () => {
@@ -55,7 +57,7 @@ export default function WaveformPlayer({ audioUrl }) {
       audio.pause();
       audio.src = '';
       cancelAnimationFrame(animFrameRef.current);
-      ctx.close();
+      safeClose();
     };
   }, [audioUrl]);
 
