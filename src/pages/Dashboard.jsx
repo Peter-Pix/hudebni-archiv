@@ -142,6 +142,7 @@ export default function Dashboard() {
               <TrackCard key={track.id} track={track} index={i} />
             ))}
           </div>
+        )}
       </section>
     </div>
   );

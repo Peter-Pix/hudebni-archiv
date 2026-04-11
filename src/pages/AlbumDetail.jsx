@@ -39,7 +39,7 @@ export default function AlbumDetail() {
     load();
   }, [id]);
 
-  const totalDuration = useMemo(() => 
+  const totalDuration = useMemo(() =>
     tracks.reduce((sum, t) => sum + (t.duration_seconds || 0), 0), [tracks]
   );
 
@@ -49,7 +49,6 @@ export default function AlbumDetail() {
     const [moved] = reordered.splice(result.source.index, 1);
     reordered.splice(result.destination.index, 0, moved);
     setTracks(reordered);
-    // persist new track_numbers
     for (let i = 0; i < reordered.length; i++) {
       await base44.entities.Track.update(reordered[i].id, { track_number: i + 1 });
     }
@@ -57,7 +56,12 @@ export default function AlbumDetail() {
 
   async function handleDelete() {
     setDeleting(true);
-    // Delete all album tracks first
+    for (const t of tracks) {
+      await base44.entities.Track.delete(t.id);
+    }
+    await base44.entities.Album.delete(album.id);
+    navigate('/');
+  }
 
   if (loading) {
     return (
