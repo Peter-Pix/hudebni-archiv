@@ -18,32 +18,44 @@ export default function WaveformPlayer({ audioUrl }) {
     if (!audioUrl) return;
     setLoading(true);
 
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-
-    fetch(audioUrl)
-      .then(r => r.arrayBuffer())
-      .then(buf => ctx.decodeAudioData(buf))
-      .then(decoded => {
-        const data = decoded.getChannelData(0);
-        const peaks = buildPeaks(data, 200);
-        setWaveform(peaks);
-        ctx.close();
-        setLoading(false);
-      })
-      .catch(() => {
-        ctx.close();
-        setLoading(false);
-      });
-
     audio.src = audioUrl;
+    audio.crossOrigin = 'anonymous';
     audio.onloadedmetadata = () => setDuration(audio.duration);
     audio.onended = () => setPlaying(false);
 
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+
+    // Fallback: if decoding takes too long, just show player without waveform
+    const timeout = setTimeout(() => {
+      setLoading(false);
+      ctx.close();
+    }, 8000);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', audioUrl, true);
+    xhr.responseType = 'arraybuffer';
+    xhr.onload = () => {
+      clearTimeout(timeout);
+      ctx.decodeAudioData(xhr.response)
+        .then(decoded => {
+          const data = decoded.getChannelData(0);
+          const peaks = buildPeaks(data, 200);
+          setWaveform(peaks);
+          ctx.close();
+          setLoading(false);
+        })
+        .catch(() => { ctx.close(); setLoading(false); });
+    };
+    xhr.onerror = () => { clearTimeout(timeout); ctx.close(); setLoading(false); };
+    xhr.send();
+
     return () => {
+      clearTimeout(timeout);
       audio.pause();
       audio.src = '';
       cancelAnimationFrame(animFrameRef.current);
+      ctx.close();
     };
   }, [audioUrl]);
 
@@ -85,7 +97,7 @@ export default function WaveformPlayer({ audioUrl }) {
         : 'hsl(150 6% 28%)';
 
       ctx.beginPath();
-      ctx.roundRect(x + 1, midY - barH / 2, Math.max(1, barWidth - 2), barH, 1);
+      ctx.rect(x + 1, midY - barH / 2, Math.max(1, barWidth - 2), barH);
       ctx.fill();
     });
 
