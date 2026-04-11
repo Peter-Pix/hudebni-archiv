@@ -22,19 +22,18 @@ export default function Dashboard() {
       ]);
       setTracks(allTracks);
       setAlbums(allAlbums);
-      
-      // Load user settings
+
       try {
         const user = await base44.auth.me();
         setShowAdvanced(user.show_advanced_stats || false);
       } catch {}
-      
+
       setLoading(false);
     }
     load();
   }, []);
 
-  const singles = useMemo(() => 
+  const singles = useMemo(() =>
     tracks.filter(t => t.release_type === 'single'), [tracks]
   );
 
@@ -52,8 +51,8 @@ export default function Dashboard() {
   const filteredSingles = useMemo(() => {
     if (!search.trim()) return singles;
     const q = search.toLowerCase();
-    return singles.filter(t => 
-      t.title?.toLowerCase().includes(q) || 
+    return singles.filter(t =>
+      t.title?.toLowerCase().includes(q) ||
       (t.genre || []).some(g => g.toLowerCase().includes(q))
     );
   }, [singles, search]);
