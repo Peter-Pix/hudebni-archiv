@@ -1,34 +1,70 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Upload, FileAudio, Loader2, Check, X, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import AudioUploader from "@/components/add/AudioUploader";
-import CoverUploader from "@/components/add/CoverUploader";
-import TapTempo from "@/components/add/TapTempo";
-import { GENRE_OPTIONS, KEY_OPTIONS, formatDuration } from "@/lib/formatters";
+import { analyzeAudio, getAudioDuration } from "@/lib/bpmDetector";
 import { cn } from "@/lib/utils";
+
+function FileItem({ item, onTitleChange, onRemove }) {
+  return (
+    <div className={cn(
+      "flex items-center gap-3 p-3 rounded-xl border transition-all",
+      item.status === 'done' ? "bg-primary/5 border-primary/20" :
+      item.status === 'error' ? "bg-destructive/5 border-destructive/20" :
+      "bg-card/40 border-border/40"
+    )}>
+      <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
+        {item.status === 'done'
+          ? <Check className="w-4 h-4 text-primary" />
+          : item.status === 'error'
+            ? <X className="w-4 h-4 text-destructive" />
+            : item.status === 'idle'
+              ? <Music className="w-4 h-4 text-muted-foreground" />
+              : <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        }
+      </div>
+
+      <div className="flex-1 min-w-0">
+        {item.status === 'idle' ? (
+          <Input
+            value={item.title}
+            onChange={e => onTitleChange(item.id, e.target.value)}
+            className="h-7 text-sm bg-transparent border-border/40 px-2"
+          />
+        ) : (
+          <p className="text-sm font-medium truncate">{item.title}</p>
+        )}
+        <p className="text-[11px] text-muted-foreground mt-0.5">
+          {item.status === 'analyzing' ? 'Analyzuji BPM & tóninu...' :
+           item.status === 'uploading' ? 'Nahrávám soubor...' :
+           item.status === 'saving' ? 'Ukládám...' :
+           item.status === 'done' ? `Hotovo · ${item.bpm ? Math.round(item.bpm) + ' BPM' : ''}` :
+           item.status === 'error' ? 'Chyba při zpracování' :
+           item.originalName}
+        </p>
+      </div>
+
+      {item.status === 'idle' && (
+        <button onClick={() => onRemove(item.id)} className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function AddAlbumTrack() {
   const { albumId } = useParams();
   const navigate = useNavigate();
   const [album, setAlbum] = useState(null);
-  const [existingTracks, setExistingTracks] = useState([]);
-
-  const [title, setTitle] = useState("");
-  const [bpm, setBpm] = useState("");
-  const [duration, setDuration] = useState(0);
-  const [genre, setGenre] = useState([]);
-  const [key, setKey] = useState("");
-  const [lyrics, setLyrics] = useState("");
-  const [coverImage, setCoverImage] = useState("");
-  const [audioFile, setAudioFile] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [existingCount, setExistingCount] = useState(0);
+  const [files, setFiles] = useState([]); // { id, file, title, originalName, status, bpm, key, duration }
+  const [dragOver, setDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
+  const inputRef = useRef(null);
+  const nextId = useRef(0);
 
   useEffect(() => {
     async function load() {
@@ -36,40 +72,101 @@ export default function AddAlbumTrack() {
         base44.entities.Album.filter({ id: albumId }),
         base44.entities.Track.filter({ album_id: albumId }),
       ]);
-      if (albums.length > 0) {
-        setAlbum(albums[0]);
-        if (albums[0].cover_image) setCoverImage(albums[0].cover_image);
-      }
-      setExistingTracks(tracks);
+      if (albums.length > 0) setAlbum(albums[0]);
+      setExistingCount(tracks.length);
     }
     load();
   }, [albumId]);
 
-  function handleFileProcessed({ bpm: detectedBpm, duration: dur, fileUrl, key: detectedKey }) {
-    setBpm(detectedBpm.toString());
-    setDuration(dur);
-    setAudioFile(fileUrl);
-    if (detectedKey) setKey(detectedKey);
+  function makeTitle(filename) {
+    return filename.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ').trim();
   }
 
-  async function save() {
-    if (!title.trim()) return;
-    setSaving(true);
-    await base44.entities.Track.create({
-      title: title.trim(),
-      bpm: bpm ? parseFloat(bpm) : null,
-      duration_seconds: duration || null,
-      genre,
-      key: key || null,
-      lyrics: lyrics || null,
-      cover_image: coverImage || null,
-      audio_file: audioFile || null,
-      release_type: 'album_track',
-      album_id: albumId,
-      track_number: existingTracks.length + 1,
-    });
-    navigate(`/album/${albumId}`);
+  function addFiles(fileList) {
+    const audioFiles = Array.from(fileList).filter(f => f.type.includes('audio'));
+    const newItems = audioFiles.map(file => ({
+      id: nextId.current++,
+      file,
+      title: makeTitle(file.name),
+      originalName: file.name,
+      status: 'idle',
+      bpm: null,
+      key: null,
+      duration: null,
+    }));
+    setFiles(prev => [...prev, ...newItems]);
   }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    setDragOver(false);
+    addFiles(e.dataTransfer.files);
+  }
+
+  function handleChange(e) {
+    addFiles(e.target.files);
+    e.target.value = '';
+  }
+
+  function updateFile(id, patch) {
+    setFiles(prev => prev.map(f => f.id === id ? { ...f, ...patch } : f));
+  }
+
+  function removeFile(id) {
+    setFiles(prev => prev.filter(f => f.id !== id));
+  }
+
+  async function saveAll() {
+    const idleFiles = files.filter(f => f.status === 'idle');
+    if (idleFiles.length === 0) return;
+    setSaving(true);
+
+    let trackNum = existingCount + 1;
+
+    for (const item of idleFiles) {
+      try {
+        // Analyze
+        updateFile(item.id, { status: 'analyzing' });
+        const duration = await getAudioDuration(item.file);
+        let bpm = 120, key = null;
+        try {
+          const result = await analyzeAudio(item.file);
+          bpm = result.bpm;
+          key = result.key;
+        } catch {}
+
+        // Upload
+        updateFile(item.id, { status: 'uploading' });
+        const { file_url } = await base44.integrations.Core.UploadFile({ file: item.file });
+
+        // Save
+        updateFile(item.id, { status: 'saving' });
+        const currentTitle = files.find(f => f.id === item.id)?.title || item.title;
+        await base44.entities.Track.create({
+          title: currentTitle.trim() || item.title,
+          bpm: bpm || null,
+          duration_seconds: duration || null,
+          key: key || null,
+          cover_image: album?.cover_image || null,
+          audio_file: file_url,
+          release_type: 'album_track',
+          album_id: albumId,
+          track_number: trackNum++,
+        });
+
+        updateFile(item.id, { status: 'done', bpm, key });
+      } catch (e) {
+        updateFile(item.id, { status: 'error' });
+      }
+    }
+
+    setSaving(false);
+    // Navigate back after short delay
+    setTimeout(() => navigate(`/album/${albumId}`), 800);
+  }
+
+  const idleCount = files.filter(f => f.status === 'idle').length;
+  const allDone = files.length > 0 && files.every(f => f.status === 'done' || f.status === 'error');
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
@@ -78,84 +175,61 @@ export default function AddAlbumTrack() {
         Zpět do alba {album?.title && `"${album.title}"`}
       </button>
 
-      <h1 className="text-2xl font-bold tracking-tight mb-6">Přidat skladbu do alba</h1>
+      <h1 className="text-2xl font-bold tracking-tight mb-2">Přidat skladby do alba</h1>
+      <p className="text-sm text-muted-foreground mb-6">Nahrajte jeden nebo více audio souborů najednou</p>
 
-      <div className="space-y-6">
-        <AudioUploader
-          onFileProcessed={handleFileProcessed}
-          isProcessing={isProcessing}
-          setIsProcessing={setIsProcessing}
-          onTitleDetected={v => { if (!title) setTitle(v); }}
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-6">
-          <CoverUploader value={coverImage} onChange={setCoverImage} />
-          <div className="space-y-4">
-            <div>
-              <Label className="text-xs text-muted-foreground">Název skladby</Label>
-              <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Název..." className="mt-1.5 bg-card/30 border-border/50" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-xs text-muted-foreground">BPM</Label>
-                <Input type="number" step="0.1" value={bpm} onChange={e => setBpm(e.target.value)} placeholder="120" className="mt-1.5 bg-card/30 border-border/50" />
-                <div className="mt-2">
-                  <TapTempo onBpmDetected={v => setBpm(v.toString())} />
-                </div>
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground">Délka</Label>
-                <div className="mt-1.5 h-9 px-3 flex items-center bg-card/30 border border-border/50 rounded-md text-sm">
-                  {duration > 0 ? formatDuration(duration) : '—'}
-                </div>
-              </div>
-            </div>
+      {/* Drop zone */}
+      <div
+        onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        onClick={() => inputRef.current?.click()}
+        className={cn(
+          "border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200 mb-4",
+          dragOver ? "border-primary bg-primary/5" : "border-border/50 hover:border-border"
+        )}
+      >
+        <input ref={inputRef} type="file" accept="audio/*" multiple className="hidden" onChange={handleChange} />
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
+            <Upload className="w-5 h-5 text-muted-foreground" />
+          </div>
+          <div>
+            <p className="text-sm font-medium">Přetáhněte audio soubory</p>
+            <p className="text-xs text-muted-foreground mt-1">nebo klikněte pro výběr · MP3, WAV, FLAC…</p>
           </div>
         </div>
-
-        <div>
-          <Label className="text-xs text-muted-foreground">Tónina</Label>
-          <Select value={key} onValueChange={setKey}>
-            <SelectTrigger className="mt-1.5 bg-card/30 border-border/50">
-              <SelectValue placeholder="Vyberte tóninu" />
-            </SelectTrigger>
-            <SelectContent>
-              {KEY_OPTIONS.map(k => <SelectItem key={k} value={k}>{k}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <Label className="text-xs text-muted-foreground">Žánry</Label>
-          <div className="flex flex-wrap gap-2 mt-2">
-            {GENRE_OPTIONS.map(g => (
-              <button
-                type="button"
-                key={g}
-                onClick={() => setGenre(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g])}
-                className={cn(
-                  "text-xs px-3 py-1.5 rounded-full border transition-colors",
-                  genre.includes(g)
-                    ? "bg-primary/20 border-primary/40 text-primary"
-                    : "border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
-                )}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <Label className="text-xs text-muted-foreground">Text písně</Label>
-          <Textarea value={lyrics} onChange={e => setLyrics(e.target.value)} placeholder="Vložte text písně..." className="mt-1.5 bg-card/30 border-border/50 min-h-[120px]" />
-        </div>
-
-        <Button onClick={save} disabled={!title.trim() || saving} className="w-full">
-          {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-          Přidat skladbu
-        </Button>
       </div>
+
+      {/* File list */}
+      {files.length > 0 && (
+        <div className="space-y-2 mb-6">
+          {files.map(item => (
+            <FileItem
+              key={item.id}
+              item={item}
+              onTitleChange={(id, val) => updateFile(id, { title: val })}
+              onRemove={removeFile}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Actions */}
+      {files.length > 0 && !allDone && (
+        <Button onClick={saveAll} disabled={saving || idleCount === 0} className="w-full">
+          {saving
+            ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Zpracovávám...</>
+            : `Nahrát ${idleCount} ${idleCount === 1 ? 'skladbu' : idleCount < 5 ? 'skladby' : 'skladeb'}`
+          }
+        </Button>
+      )}
+
+      {allDone && (
+        <Button onClick={() => navigate(`/album/${albumId}`)} className="w-full">
+          Zpět do alba
+        </Button>
+      )}
     </div>
   );
 }
