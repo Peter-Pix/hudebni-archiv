@@ -27,11 +27,12 @@ function SectionBlock({ section, spellErrors }) {
   const barCount = Math.round(section.lines.filter(l => l.trim()).length / 2);
 
   function renderLine(line, i) {
+    if (!line && line !== '') return <span key={i}></span>;
     if (!spellErrors || spellErrors.length === 0) return <span key={i}>{line}</span>;
     // highlight each error word in this line
     const parts = [];
     let cursor = 0;
-    const lower = line.toLowerCase();
+    const lower = (line || '').toLowerCase();
     const errors = spellErrors.filter(e => lower.includes(e.toLowerCase()));
     if (errors.length === 0) return <span key={i}>{line}</span>;
 

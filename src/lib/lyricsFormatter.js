@@ -92,6 +92,7 @@ export function parseLyricsSections(lyrics) {
   let current = null;
 
   for (const line of lines) {
+    if (line == null) continue;
     const tagMatch = line.trim().match(/^\[(.+)\]$/);
     if (tagMatch) {
       current = { tag: tagMatch[1], lines: [] };
@@ -105,10 +106,9 @@ export function parseLyricsSections(lyrics) {
     }
   }
 
-  // Remove trailing blank lines from each section
   return sections.map(s => ({
     ...s,
-    lines: s.lines.join('\n').trimEnd().split('\n'),
+    lines: (s.lines || []).join('\n').trimEnd().split('\n'),
   }));
 }
 
