@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { X, Sparkles, Loader2, Copy, Check, Image, Wand2, PenLine, Lightbulb } from "lucide-react";
+import { X, Sparkles, Loader2, Copy, Check, Image, Wand2, PenLine, Lightbulb, FileText, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,9 @@ function CopyBtn({ text }) {
 const TABS = [
   { key: "names", label: "Název alba", icon: Lightbulb },
   { key: "promo", label: "Promo strategie", icon: Sparkles },
+  { key: "summary", label: "Souhrn alba", icon: FileText },
+  { key: "social", label: "Social popis", icon: Palette },
+  { key: "visual", label: "Vizuální styl", icon: Palette },
   { key: "song", label: "Napsat píseň", icon: PenLine },
   { key: "cover", label: "Cover art", icon: Image },
 ];
@@ -24,10 +27,20 @@ const TABS = [
 export default function AlbumAIPanel({ album, tracks, onClose }) {
   const [tab, setTab] = useState("names");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState({});
+  const [result, setResult] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(`album_ai_${album.id}`) || '{}'); } catch { return {}; }
+  });
   const [songStyle, setSongStyle] = useState("");
   const [coverStyle, setCoverStyle] = useState("");
   const [imageUrl, setImageUrl] = useState(null);
+
+  function saveResult(key, val) {
+    setResult(r => {
+      const updated = { ...r, [key]: val };
+      localStorage.setItem(`album_ai_${album.id}`, JSON.stringify(updated));
+      return updated;
+    });
+  }
 
   const lyricsContext = tracks.slice(0, 3).map(t => (t.lyrics || '').slice(0, 300)).filter(Boolean).join('\n---\n');
   const genreList = [...new Set(tracks.flatMap(t => t.genre || []))].join(', ');
@@ -51,7 +64,7 @@ Pro každý návrh uveď krátké odůvodnění. Navrhni různé styly: poetick�
         }
       }
     });
-    setResult(r => ({ ...r, names: res }));
+    saveResult('names', res);
     setLoading(false);
   }
 
@@ -78,7 +91,7 @@ Navrhni: pre-release strategii (co dělat 4–6 týdnů před vydáním), releas
         }
       }
     });
-    setResult(r => ({ ...r, promo: res }));
+    saveResult('promo', res);
     setLoading(false);
   }
 
@@ -101,7 +114,7 @@ Napiš: název písně, intro (pokud sedí), verse 1, chorus, verse 2, chorus, b
       },
       model: "claude_sonnet_4_6"
     });
-    setResult(r => ({ ...r, song: res }));
+    saveResult('song', res);
     setLoading(false);
   }
 
@@ -113,7 +126,38 @@ Napiš: název písně, intro (pokud sedí), verse 1, chorus, verse 2, chorus, b
       existing_image_urls: album.cover_image ? [album.cover_image] : undefined
     });
     setImageUrl(res.url);
-    setResult(r => ({ ...r, cover: res.url }));
+    saveResult('cover', res.url);
+    setLoading(false);
+  }
+
+  async function generateSummary() {
+    setLoading(true);
+    const tracklist = tracks.map((t, i) => `${i+1}. ${t.title}${t.bpm ? ` (${Math.round(t.bpm)} BPM)` : ''}${t.key ? `, ${t.key}` : ''}`).join('\n');
+    const res = await base44.integrations.Core.InvokeLLM({
+      prompt: `Napiš krátký textový souhrn alba pro tiskovou zprávu a promo materiály.\n\nAlbum: "${album.title}"\nŽánry: ${genreList || 'neuvedeno'}\nPočet tracků: ${tracks.length}\nTracklist:\n${tracklist}\nUkázky textů:\n${lyricsContext || '(bez textů)'}\n\nSouhrn by měl být 2–3 odstavce: hudební styl a nálada, příběh alba, doporučení pro fanoušky. Odpovídej česky.`,
+      response_json_schema: { type: "object", properties: { summary: { type: "string" }, tagline: { type: "string" }, mood_keywords: { type: "array", items: { type: "string" } } } }
+    });
+    saveResult('summary', res);
+    setLoading(false);
+  }
+
+  async function generateSocialDesc() {
+    setLoading(true);
+    const res = await base44.integrations.Core.InvokeLLM({
+      prompt: `Vytvoř popisky skladeb pro sociální sítě na základě analýzy nálady a textů.\n\nAlbum: "${album.title}"\nŽánry: ${genreList}\n\nPro každý track vytvoř krátký popis (1–2 věty) pro Instagram/TikTok bio.\n\nTracky a texty:\n${tracks.map(t => `- "${t.title}": ${(t.lyrics || '').slice(0, 200) || '(bez textu)'}`).join('\n')}\n\nOdpovídej česky.`,
+      response_json_schema: { type: "object", properties: { track_descriptions: { type: "array", items: { type: "object", properties: { title: { type: "string" }, description: { type: "string" }, mood: { type: "string" } } } } } }
+    });
+    saveResult('social', res);
+    setLoading(false);
+  }
+
+  async function generateVisualStyle() {
+    setLoading(true);
+    const res = await base44.integrations.Core.InvokeLLM({
+      prompt: `Navrhni vizuální styl pro promo materiály alba na základě nálady hudby a textů.\n\nAlbum: "${album.title}"\nŽánry: ${genreList}\nUkázky textů:\n${lyricsContext || '(bez textů)'}\n\nNavrhni: barevnou paletu (5 konkrétních hex barev), typografický styl, náladu vizuálů, doporučení pro fotky, tip na video styl, referenční umělce/vizuály. Odpovídej česky.`,
+      response_json_schema: { type: "object", properties: { color_palette: { type: "array", items: { type: "string" } }, typography: { type: "string" }, mood_description: { type: "string" }, photo_tips: { type: "array", items: { type: "string" } }, video_style: { type: "string" }, references: { type: "array", items: { type: "string" } } } }
+    });
+    saveResult('visual', res);
     setLoading(false);
   }
 
@@ -122,6 +166,9 @@ Napiš: název písně, intro (pokud sedí), verse 1, chorus, verse 2, chorus, b
     else if (tab === 'promo') generatePromo();
     else if (tab === 'song') generateSong();
     else if (tab === 'cover') generateCover();
+    else if (tab === 'summary') generateSummary();
+    else if (tab === 'social') generateSocialDesc();
+    else if (tab === 'visual') generateVisualStyle();
   }
 
   return (
@@ -137,12 +184,12 @@ Napiš: název písně, intro (pokud sedí), verse 1, chorus, verse 2, chorus, b
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 px-4 pt-3 pb-0 flex-shrink-0">
+        <div className="flex gap-1 px-4 pt-3 pb-0 flex-shrink-0 overflow-x-auto">
           {TABS.map(t => {
             const Icon = t.icon;
             return (
               <button key={t.key} onClick={() => setTab(t.key)}
-                className={cn("flex items-center gap-1.5 text-xs px-3 py-2 rounded-t-lg border-b-2 transition-colors",
+                className={cn("flex items-center gap-1.5 text-xs px-3 py-2 rounded-t-lg border-b-2 transition-colors whitespace-nowrap",
                   tab === t.key ? "border-primary text-primary bg-primary/5" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 <Icon className="w-3.5 h-3.5" />
                 {t.label}
@@ -252,6 +299,119 @@ Napiš: název písně, intro (pokud sedí), verse 1, chorus, verse 2, chorus, b
                     <CopyBtn text={`${result.song.title}\n\n${result.song.lyrics}`} />
                   </div>
                   <pre className="text-sm text-foreground/80 whitespace-pre-wrap font-inter leading-7">{result.song.lyrics}</pre>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Tab: Summary */}
+          {tab === 'summary' && (
+            <>
+              <p className="text-sm text-muted-foreground">Krátký textový souhrn alba pro tiskové zprávy a promo materiály.</p>
+              <Button onClick={handleAction} disabled={loading} className="w-full gap-2">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                {loading ? "Generuji..." : "Vygenerovat souhrn"}
+              </Button>
+              {result.summary && (
+                <div className="space-y-3">
+                  {result.summary.tagline && (
+                    <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 flex items-start gap-2">
+                      <p className="text-sm font-semibold italic">"{result.summary.tagline}"</p>
+                      <CopyBtn text={result.summary.tagline} />
+                    </div>
+                  )}
+                  {result.summary.mood_keywords?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {result.summary.mood_keywords.map((k, i) => (
+                        <span key={i} className="text-xs bg-muted px-2.5 py-1 rounded-full text-muted-foreground">{k}</span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="bg-muted/20 border border-border/30 rounded-xl p-4 flex gap-2">
+                    <p className="text-sm text-foreground/80 leading-relaxed flex-1 whitespace-pre-line">{result.summary.summary}</p>
+                    <CopyBtn text={result.summary.summary} />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Tab: Social descriptions */}
+          {tab === 'social' && (
+            <>
+              <p className="text-sm text-muted-foreground">AI vygeneruje popis každé skladby pro sociální sítě na základě textu a nálady.</p>
+              <Button onClick={handleAction} disabled={loading} className="w-full gap-2">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Palette className="w-4 h-4" />}
+                {loading ? "Generuji..." : "Generovat popisky"}
+              </Button>
+              {result.social?.track_descriptions?.map((td, i) => (
+                <div key={i} className="bg-muted/20 border border-border/30 rounded-xl p-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-sm font-semibold">{td.title}</p>
+                    <div className="flex items-center gap-2">
+                      {td.mood && <span className="text-[10px] text-primary/70 bg-primary/10 px-2 py-0.5 rounded-full">{td.mood}</span>}
+                      <CopyBtn text={td.description} />
+                    </div>
+                  </div>
+                  <p className="text-sm text-foreground/70">{td.description}</p>
+                </div>
+              ))}
+            </>
+          )}
+
+          {/* Tab: Visual Style */}
+          {tab === 'visual' && (
+            <>
+              <p className="text-sm text-muted-foreground">Návrh vizuálního stylu pro promo materiály alba na základě nálady a textů.</p>
+              <Button onClick={handleAction} disabled={loading} className="w-full gap-2">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Palette className="w-4 h-4" />}
+                {loading ? "Generuji..." : "Navrhnout vizuální styl"}
+              </Button>
+              {result.visual && (
+                <div className="space-y-3">
+                  {result.visual.color_palette?.length > 0 && (
+                    <div className="bg-muted/20 border border-border/30 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Barevná paleta</p>
+                      <div className="flex gap-2 flex-wrap">
+                        {result.visual.color_palette.map((color, i) => (
+                          <div key={i} className="flex items-center gap-1.5">
+                            <div className="w-6 h-6 rounded-full border border-border/30" style={{ backgroundColor: color }} />
+                            <span className="text-xs text-muted-foreground font-mono">{color}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {result.visual.mood_description && (
+                    <div className="bg-muted/20 border border-border/30 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Nálada vizuálů</p>
+                      <p className="text-sm">{result.visual.mood_description}</p>
+                    </div>
+                  )}
+                  {result.visual.typography && (
+                    <div className="bg-muted/20 border border-border/30 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Typografie</p>
+                      <p className="text-sm">{result.visual.typography}</p>
+                    </div>
+                  )}
+                  {result.visual.photo_tips?.length > 0 && (
+                    <div className="bg-muted/20 border border-border/30 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Tipy na fotky</p>
+                      <ul className="space-y-1">{result.visual.photo_tips.map((tip, i) => <li key={i} className="text-sm flex gap-2"><span className="text-primary">•</span>{tip}</li>)}</ul>
+                    </div>
+                  )}
+                  {result.visual.video_style && (
+                    <div className="bg-muted/20 border border-border/30 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Video styl</p>
+                      <p className="text-sm">{result.visual.video_style}</p>
+                    </div>
+                  )}
+                  {result.visual.references?.length > 0 && (
+                    <div className="bg-muted/20 border border-border/30 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Reference</p>
+                      <div className="flex flex-wrap gap-1.5">{result.visual.references.map((r, i) => <span key={i} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{r}</span>)}</div>
+                    </div>
+                  )}
                 </div>
               )}
             </>

@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Disc3, Plus, Trash2, Loader2, Upload, Pencil, Wand2, FileText, Sparkles } from "lucide-react";
+import { ArrowLeft, Disc3, Plus, Trash2, Loader2, Upload, Pencil, Wand2, FileText, Sparkles, PlayCircle } from "lucide-react";
+import AlbumPlayer from "@/components/album/AlbumPlayer";
 import { Button } from "@/components/ui/button";
 import { formatTotalDuration } from "@/lib/formatters";
 import TrackCard from "@/components/dashboard/TrackCard";
@@ -28,6 +29,7 @@ export default function AlbumDetail() {
   const [showExporter, setShowExporter] = useState(false);
   const [showAIPanel, setShowAIPanel] = useState(false);
   const [playlistTrackId, setPlaylistTrackId] = useState(null);
+  const [showPlayer, setShowPlayer] = useState(false);
 
   async function loadTracks() {
     const allTracks = await base44.entities.Track.filter({ album_id: id }, 'track_number');
@@ -129,6 +131,10 @@ export default function AlbumDetail() {
 
           {/* Quick AI actions in hero */}
           <div className="flex gap-2 mt-4 flex-wrap">
+            <Button size="sm" variant="outline" onClick={() => setShowPlayer(true)} disabled={!tracks.some(t => t.audio_file)} className="gap-1.5 h-8 text-xs">
+              <PlayCircle className="w-3.5 h-3.5" />
+              Přehrát album
+            </Button>
             <Button size="sm" onClick={() => setShowAIPanel(true)} className="gap-1.5 h-8 text-xs">
               <Sparkles className="w-3.5 h-3.5" />
               AI Studio
@@ -146,16 +152,11 @@ export default function AlbumDetail() {
       </div>
 
       {/* Modals */}
+      {showPlayer && (
+        <AlbumPlayer tracks={tracks} onClose={() => setShowPlayer(false)} />
+      )}
       {showAIPanel && (
-        <AlbumAIPanel album={album} tracks={tracks} onClose={() => setShowAIPanel(false)} />
-      )}
-      {playlistTrackId && (
-        <AddToPlaylistModal trackId={playlistTrackId} onClose={() => setPlaylistTrackId(null)} />
-      )}
-      {showAnalyzer && (
-        <TracklistAnalyzer
-          tracks={tracks}
-          onClose={() => setShowAnalyzer(false)}
+        <AlbumAIPanel album={album} tracks={tracks} onClose={() => setShowAIPanel(false)}
           onApplyOrder={async (order) => {
             const reordered = order.map(n => tracks[n - 1]).filter(Boolean);
             for (let i = 0; i < reordered.length; i++) {

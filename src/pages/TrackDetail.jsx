@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import WaveformPlayer from "@/components/WaveformPlayer";
+import TrackNotes from "@/components/track/TrackNotes";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic, Megaphone } from "lucide-react";
@@ -170,6 +171,9 @@ export default function TrackDetail() {
       {track.lyrics && (
         <LyricsViewer track={track} />
       )}
+
+      {/* Notes */}
+      <TrackNotes trackId={track.id} audioUrl={track.audio_file} />
 
       {showPlaylist && (
         <AddToPlaylistModal trackId={track.id} onClose={() => setShowPlaylist(false)} />
