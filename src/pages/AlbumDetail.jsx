@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Disc3, Plus, Trash2, Loader2, Upload, Pencil } from "lucide-react";
+import { ArrowLeft, Disc3, Plus, Trash2, Loader2, Upload, Pencil, Wand2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatTotalDuration } from "@/lib/formatters";
 import TrackCard from "@/components/dashboard/TrackCard";
 import BulkImportModal from "@/components/album/BulkImportModal";
+import TracklistAnalyzer from "@/components/album/TracklistAnalyzer";
+import LyricsExporter from "@/components/album/LyricsExporter";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -20,6 +22,8 @@ export default function AlbumDetail() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showAnalyzer, setShowAnalyzer] = useState(false);
+  const [showExporter, setShowExporter] = useState(false);
 
   async function loadTracks() {
     const allTracks = await base44.entities.Track.filter({ album_id: id }, 'track_number');
@@ -121,7 +125,13 @@ export default function AlbumDetail() {
         </div>
       </div>
 
-      {/* Bulk Import Modal */}
+      {/* Modals */}
+      {showAnalyzer && (
+        <TracklistAnalyzer tracks={tracks} onClose={() => setShowAnalyzer(false)} />
+      )}
+      {showExporter && (
+        <LyricsExporter tracks={tracks} albumTitle={album.title} onClose={() => setShowExporter(false)} />
+      )}
       {showImport && (
         <BulkImportModal
           albumId={id}
@@ -187,7 +197,15 @@ export default function AlbumDetail() {
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-3 pt-4 border-t border-border/30">
+      <div className="flex items-center gap-3 flex-wrap pt-4 border-t border-border/30">
+        <Button variant="outline" size="sm" onClick={() => setShowAnalyzer(true)} disabled={tracks.length < 2} className="gap-1.5">
+          <Wand2 className="w-3.5 h-3.5" />
+          AI pořadí
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setShowExporter(true)} disabled={tracks.length === 0} className="gap-1.5">
+          <FileText className="w-3.5 h-3.5" />
+          Export textů
+        </Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
