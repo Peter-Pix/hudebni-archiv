@@ -1,13 +1,22 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Wand2, Loader2, X, ChevronDown, ChevronRight, AlertTriangle, Star } from "lucide-react";
+import { Wand2, Loader2, X, ChevronDown, ChevronRight, AlertTriangle, Star, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export default function TracklistAnalyzer({ tracks, onClose }) {
+export default function TracklistAnalyzer({ tracks, onClose, onApplyOrder }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [expanded, setExpanded] = useState(0);
+  const [applying, setApplying] = useState(false);
+  const [applied, setApplied] = useState(null);
+
+  async function applyOrder(variant) {
+    setApplying(true);
+    await onApplyOrder?.(variant.order);
+    setApplied(variant.name);
+    setApplying(false);
+  }
 
   async function analyze() {
     setLoading(true);
@@ -137,6 +146,15 @@ Odpovídej česky.`,
                         })}
                       </div>
                       <p className="text-sm text-foreground/70 leading-relaxed border-t border-border/20 pt-3">{v.rationale}</p>
+                      <Button
+                        size="sm"
+                        disabled={applying}
+                        onClick={e => { e.stopPropagation(); applyOrder(v); }}
+                        className={cn("w-full gap-2 mt-1", applied === v.name && "bg-emerald-600 hover:bg-emerald-600")}
+                      >
+                        {applying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : applied === v.name ? <Check className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                        {applied === v.name ? "Pořadí aplikováno" : "Potvrdit toto pořadí"}
+                      </Button>
                     </div>
                   )}
                 </div>

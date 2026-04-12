@@ -153,7 +153,17 @@ export default function AlbumDetail() {
         <AddToPlaylistModal trackId={playlistTrackId} onClose={() => setPlaylistTrackId(null)} />
       )}
       {showAnalyzer && (
-        <TracklistAnalyzer tracks={tracks} onClose={() => setShowAnalyzer(false)} />
+        <TracklistAnalyzer
+          tracks={tracks}
+          onClose={() => setShowAnalyzer(false)}
+          onApplyOrder={async (order) => {
+            const reordered = order.map(n => tracks[n - 1]).filter(Boolean);
+            for (let i = 0; i < reordered.length; i++) {
+              await base44.entities.Track.update(reordered[i].id, { track_number: i + 1 });
+            }
+            setTracks(reordered);
+          }}
+        />
       )}
       {showExporter && (
         <LyricsExporter tracks={tracks} albumTitle={album.title} onClose={() => setShowExporter(false)} />

@@ -1,11 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import TrackRating from "@/components/TrackRating";
 import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2 } from "lucide-react";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { playAudio, subscribe, isPlaying } from "@/lib/audioManager";
 
-export default function TrackCard({ track, index, dragHandle, onDelete, onAddToPlaylist }) {
+export default function TrackCard({ track, index, dragHandle, onDelete, onAddToPlaylist, onRatingChange }) {
+  const [rating, setRating] = useState(track.rating || null);
+
+  function handleRating(v) {
+    setRating(v);
+    onRatingChange?.(track.id, v);
+  }
   const navigate = useNavigate();
   const [playing, setPlaying] = useState(() => isPlaying(track.audio_file));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -97,6 +104,9 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
       <div className="w-14 text-right flex-shrink-0 hidden sm:block">
         <span className="text-xs text-muted-foreground">{formatBpm(track.bpm)}</span>
       </div>
+
+      {/* Rating */}
+      <TrackRating trackId={track.id} value={rating} onChange={handleRating} />
 
       {/* Duration */}
       <div className="w-12 text-right flex-shrink-0">
