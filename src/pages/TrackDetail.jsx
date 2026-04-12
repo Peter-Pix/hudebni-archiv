@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import WaveformPlayer from "@/components/WaveformPlayer";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic } from "lucide-react";
+import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic, Megaphone } from "lucide-react";
+import TrackPromoModal from "@/components/ai/TrackPromoModal";
 import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export default function TrackDetail() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
+  const [showPromo, setShowPromo] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -137,8 +139,15 @@ export default function TrackDetail() {
       {showPlaylist && (
         <AddToPlaylistModal trackId={track.id} onClose={() => setShowPlaylist(false)} />
       )}
+      {showPromo && (
+        <TrackPromoModal track={track} onClose={() => setShowPromo(false)} />
+      )}
 
-      <div className="flex items-center gap-3 pt-4 border-t border-border/30">
+      <div className="flex items-center gap-3 flex-wrap pt-4 border-t border-border/30">
+        <Button variant="outline" size="sm" onClick={() => setShowPromo(true)}>
+          <Megaphone className="w-3.5 h-3.5 mr-2" />
+          Promo materiály
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setShowPlaylist(true)}>
           <ListMusic className="w-3.5 h-3.5 mr-2" />
           Přidat do playlistu
