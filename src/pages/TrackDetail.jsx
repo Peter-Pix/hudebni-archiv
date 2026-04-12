@@ -3,6 +3,7 @@ import WaveformPlayer from "@/components/WaveformPlayer";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic } from "lucide-react";
+import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
@@ -129,12 +130,7 @@ export default function TrackDetail() {
 
       {/* Lyrics */}
       {track.lyrics && (
-        <div className="mb-6">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Text písně</h3>
-          <div className="bg-card/30 border border-border/30 rounded-xl p-5">
-            <pre className="text-sm text-foreground/80 whitespace-pre-wrap font-inter leading-relaxed">{track.lyrics}</pre>
-          </div>
-        </div>
+        <LyricsViewer track={track} />
       )}
 
       {/* Actions */}

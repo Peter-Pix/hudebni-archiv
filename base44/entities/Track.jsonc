@@ -25,6 +25,14 @@
       "type": "string",
       "title": "Lyrics"
     },
+    "lyrics_v2": {
+      "type": "string",
+      "title": "Lyrics Version 2"
+    },
+    "lyrics_v3": {
+      "type": "string",
+      "title": "Lyrics Version 3"
+    },
     "cover_image": {
       "type": "string",
       "title": "Cover Image URL"

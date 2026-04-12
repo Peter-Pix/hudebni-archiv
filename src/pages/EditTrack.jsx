@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import CoverUploader from "@/components/add/CoverUploader";
 import TapTempo from "@/components/add/TapTempo";
+import LyricsEditor from "@/components/lyrics/LyricsEditor";
+import { formatLyrics } from "@/lib/lyricsFormatter";
 import { GENRE_OPTIONS, KEY_OPTIONS, formatDuration } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +26,8 @@ export default function EditTrack() {
   const [genre, setGenre] = useState([]);
   const [key, setKey] = useState("");
   const [lyrics, setLyrics] = useState("");
+  const [lyricsV2, setLyricsV2] = useState("");
+  const [lyricsV3, setLyricsV3] = useState("");
   const [coverImage, setCoverImage] = useState("");
 
   useEffect(() => {
@@ -37,6 +41,8 @@ export default function EditTrack() {
         setGenre(t.genre || []);
         setKey(t.key || "");
         setLyrics(t.lyrics || "");
+        setLyricsV2(t.lyrics_v2 || "");
+        setLyricsV3(t.lyrics_v3 || "");
         setCoverImage(t.cover_image || "");
       }
       setLoading(false);
@@ -52,7 +58,9 @@ export default function EditTrack() {
       bpm: bpm ? parseFloat(bpm) : null,
       genre,
       key: key || null,
-      lyrics: lyrics || null,
+      lyrics: lyrics ? formatLyrics(lyrics) : null,
+      lyrics_v2: lyricsV2 ? formatLyrics(lyricsV2) : null,
+      lyrics_v3: lyricsV3 ? formatLyrics(lyricsV3) : null,
       cover_image: coverImage || null,
     });
     navigate(`/track/${id}`);
@@ -134,10 +142,16 @@ export default function EditTrack() {
           </div>
         </div>
 
-        <div>
-          <Label className="text-xs text-muted-foreground">Text písně</Label>
-          <Textarea value={lyrics} onChange={e => setLyrics(e.target.value)} className="mt-1.5 bg-card/30 border-border/50 min-h-[120px]" />
-        </div>
+        <LyricsEditor
+          lyrics={lyrics}
+          lyricsV2={lyricsV2}
+          lyricsV3={lyricsV3}
+          onChange={(field, val) => {
+            if (field === 'lyrics') setLyrics(val);
+            else if (field === 'lyrics_v2') setLyricsV2(val);
+            else setLyricsV3(val);
+          }}
+        />
 
         <Button onClick={save} disabled={!title.trim() || saving} className="w-full">
           {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}

@@ -17,6 +17,7 @@ import Timeline from './pages/Timeline';
 import Playlists from './pages/Playlists';
 import PlaylistDetail from './pages/PlaylistDetail';
 import Documentation from './pages/Documentation';
+import EditAlbum from './pages/EditAlbum';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -56,6 +57,7 @@ const AuthenticatedApp = () => {
         <Route path="/playlists" element={<Playlists />} />
         <Route path="/playlist/:id" element={<PlaylistDetail />} />
         <Route path="/docs" element={<Documentation />} />
+        <Route path="/album/:id/edit" element={<EditAlbum />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

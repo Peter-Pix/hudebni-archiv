@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Disc3, Plus, Trash2, Loader2, Upload } from "lucide-react";
+import { ArrowLeft, Disc3, Plus, Trash2, Loader2, Upload, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatTotalDuration } from "@/lib/formatters";
 import TrackCard from "@/components/dashboard/TrackCard";
@@ -106,7 +106,12 @@ export default function AlbumDetail() {
 
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Album</p>
-          <h1 className="text-3xl font-bold tracking-tight mb-2">{album.title}</h1>
+          <div className="flex items-center gap-2 mb-2">
+            <h1 className="text-3xl font-bold tracking-tight">{album.title}</h1>
+            <button onClick={() => navigate(`/album/${album.id}/edit`)} className="text-muted-foreground hover:text-foreground transition-colors mt-1">
+              <Pencil className="w-4 h-4" />
+            </button>
+          </div>
           <p className="text-sm text-muted-foreground">
             {tracks.length} {tracks.length === 1 ? 'skladba' : tracks.length < 5 ? 'skladby' : 'skladeb'} · {formatTotalDuration(totalDuration)}
           </p>
