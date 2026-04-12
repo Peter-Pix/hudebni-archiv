@@ -7,28 +7,25 @@ import { cn } from "@/lib/utils";
 export default function TracklistAnalyzer({ tracks, onClose }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [expanded, setExpanded] = useState(null);
+  const [expanded, setExpanded] = useState(0);
 
   async function analyze() {
     setLoading(true);
     setResult(null);
 
-    const tracksInfo = tracks.map((t, i) => ({
-      number: i + 1,
-      title: t.title,
-      bpm: t.bpm,
-      key: t.key,
-      hasLyrics: !!(t.lyrics || t.lyrics_v2),
-      lyricsSnippet: (t.lyrics || t.lyrics_v2 || '').slice(0, 400),
-    }));
+    const tracksInfo = tracks.map((t, i) =>
+      `#${i + 1} "${t.title}" — BPM: ${t.bpm || '?'}, Tónina: ${t.key || '?'}, Text: ${(t.lyrics || '').slice(0, 200) || '(bez textu)'}`
+    ).join('\n');
 
     const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Jsi hudební producent a A&R konzultant. Analyzuj tracklist alba a doporuč optimální pořadí pro vydání.
+      prompt: `Jsi hudební producent. Analyzuj tracklist alba a navrhni 3 varianty optimálního pořadí tracků. Identifikuj také nejslabší track.
 
-Tracky alba:
-${tracksInfo.map(t => `#${t.number} "${t.title}" — BPM: ${t.bpm || '?'}, Tónina: ${t.key || '?'}\nText (úryvek): ${t.lyricsSnippet || '(bez textu)'}`).join('\n\n')}
+Tracky:
+${tracksInfo}
 
-Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, který track nejméně sedí do kontextu alba a proč. Odpovídej česky.`,
+Pro každou variantu uveď: název varianty, popis (1 věta), pořadí tracků (čísla), a krátké odůvodnění.
+Identifikuj nejméně vhodný track pro album a proč.
+Odpovídej česky.`,
       response_json_schema: {
         type: "object",
         properties: {
@@ -54,8 +51,7 @@ Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, kte
           },
           overall_notes: { type: "string" }
         }
-      },
-      model: "claude_sonnet_4_6"
+      }
     });
 
     setResult(res);
@@ -66,18 +62,16 @@ Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, kte
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-card border border-border/50 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl">
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border/30 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Wand2 className="w-4 h-4 text-primary" />
-            <h2 className="font-semibold">AI analýza tracklist pořadí</h2>
+            <h2 className="font-semibold">AI analýza pořadí tracklists</h2>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {!result && !loading && (
             <div className="text-center py-8">
@@ -86,7 +80,7 @@ Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, kte
               </div>
               <h3 className="font-semibold mb-2">Analýza pořadí alba</h3>
               <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">
-                AI analyzuje texty, BPM a tóniny všech tracků a navrhne 3 různé varianty optimálního pořadí.
+                AI navrhne 3 varianty optimálního pořadí tracků na základě BPM, tónin a textů.
               </p>
               <div className="text-xs text-muted-foreground mb-6 bg-muted/30 rounded-xl p-3 text-left space-y-1 max-w-sm mx-auto">
                 {tracks.map((t, i) => (
@@ -97,11 +91,10 @@ Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, kte
                   </div>
                 ))}
               </div>
-              <Button onClick={analyze} className="gap-2">
-                <Wand2 className="w-4 h-4" />
+              <Button onClick={analyze}>
+                <Wand2 className="w-4 h-4 mr-2" />
                 Spustit analýzu
               </Button>
-              <p className="text-[10px] text-muted-foreground mt-2">Používá pokročilý AI model · více kreditů</p>
             </div>
           )}
 
@@ -114,7 +107,6 @@ Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, kte
 
           {result && (
             <div className="space-y-4">
-              {/* Variants */}
               {(result.variants || []).map((v, i) => (
                 <div key={i} className="border border-border/40 rounded-xl overflow-hidden">
                   <button
@@ -134,7 +126,7 @@ Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, kte
                     <div className="px-4 py-3 space-y-3 border-t border-border/20">
                       <div className="space-y-1">
                         {(v.order || []).map((trackNum, pos) => {
-                          const t = tracks.find((_, idx) => idx + 1 === trackNum) || tracks[trackNum - 1];
+                          const t = tracks[trackNum - 1];
                           return (
                             <div key={pos} className="flex items-center gap-2 text-sm">
                               <span className="text-muted-foreground/50 w-5 text-right text-xs">{pos + 1}.</span>
@@ -150,19 +142,17 @@ Dej 3 různé varianty pořadí s odůvodněním každé. Také identifikuj, kte
                 </div>
               ))}
 
-              {/* Weak track */}
               {result.weak_track && (
                 <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <AlertTriangle className="w-4 h-4 text-amber-400" />
-                    <p className="text-sm font-semibold text-amber-300">Nejméně vhodný track pro album</p>
+                    <p className="text-sm font-semibold text-amber-300">Nejméně vhodný track</p>
                   </div>
                   <p className="text-sm font-medium mb-1">„{result.weak_track.title}"</p>
                   <p className="text-sm text-foreground/70">{result.weak_track.reason}</p>
                 </div>
               )}
 
-              {/* Overall notes */}
               {result.overall_notes && (
                 <div className="bg-card/30 border border-border/30 rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-2">

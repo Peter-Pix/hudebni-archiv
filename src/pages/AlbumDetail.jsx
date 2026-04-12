@@ -9,6 +9,7 @@ import BulkImportModal from "@/components/album/BulkImportModal";
 import TracklistAnalyzer from "@/components/album/TracklistAnalyzer";
 import LyricsExporter from "@/components/album/LyricsExporter";
 import AlbumAIPanel from "@/components/ai/AlbumAIPanel";
+import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -26,6 +27,7 @@ export default function AlbumDetail() {
   const [showAnalyzer, setShowAnalyzer] = useState(false);
   const [showExporter, setShowExporter] = useState(false);
   const [showAIPanel, setShowAIPanel] = useState(false);
+  const [playlistTrackId, setPlaylistTrackId] = useState(null);
 
   async function loadTracks() {
     const allTracks = await base44.entities.Track.filter({ album_id: id }, 'track_number');
@@ -147,6 +149,9 @@ export default function AlbumDetail() {
       {showAIPanel && (
         <AlbumAIPanel album={album} tracks={tracks} onClose={() => setShowAIPanel(false)} />
       )}
+      {playlistTrackId && (
+        <AddToPlaylistModal trackId={playlistTrackId} onClose={() => setPlaylistTrackId(null)} />
+      )}
       {showAnalyzer && (
         <TracklistAnalyzer tracks={tracks} onClose={() => setShowAnalyzer(false)} />
       )}
@@ -204,6 +209,7 @@ export default function AlbumDetail() {
                             track={track}
                             index={i}
                             dragHandle={provided.dragHandleProps}
+                            onAddToPlaylist={id => setPlaylistTrackId(id)}
                           />
                         </div>
                       )}

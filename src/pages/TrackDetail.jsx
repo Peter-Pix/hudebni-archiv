@@ -82,6 +82,42 @@ export default function TrackDetail() {
         <span className="text-foreground">{track.title}</span>
       </div>
 
+      {/* Actions — top */}
+      <div className="flex items-center gap-2 flex-wrap mb-6">
+        <Button variant="outline" size="sm" onClick={() => setShowPromo(true)}>
+          <Megaphone className="w-3.5 h-3.5 mr-2" />
+          Promo
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setShowPlaylist(true)}>
+          <ListMusic className="w-3.5 h-3.5 mr-2" />
+          Do playlistu
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => navigate(`/track/${track.id}/edit`)}>
+          <Pencil className="w-3.5 h-3.5 mr-2" />
+          Upravit
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" size="sm" className="text-destructive hover:text-destructive ml-auto">
+              <Trash2 className="w-3.5 h-3.5 mr-2" />
+              Smazat
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Smazat skladbu?</AlertDialogTitle>
+              <AlertDialogDescription>Tato akce je nevratná.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Zrušit</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Smazat'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+
       {/* Hero */}
       <div className="flex flex-col sm:flex-row gap-6 mb-8">
         <div className="relative w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden bg-muted flex-shrink-0 mx-auto sm:mx-0">
@@ -135,48 +171,12 @@ export default function TrackDetail() {
         <LyricsViewer track={track} />
       )}
 
-      {/* Actions */}
       {showPlaylist && (
         <AddToPlaylistModal trackId={track.id} onClose={() => setShowPlaylist(false)} />
       )}
       {showPromo && (
         <TrackPromoModal track={track} onClose={() => setShowPromo(false)} />
       )}
-
-      <div className="flex items-center gap-3 flex-wrap pt-4 border-t border-border/30">
-        <Button variant="outline" size="sm" onClick={() => setShowPromo(true)}>
-          <Megaphone className="w-3.5 h-3.5 mr-2" />
-          Promo materiály
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => setShowPlaylist(true)}>
-          <ListMusic className="w-3.5 h-3.5 mr-2" />
-          Přidat do playlistu
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => navigate(`/track/${track.id}/edit`)}>
-          <Pencil className="w-3.5 h-3.5 mr-2" />
-          Upravit
-        </Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-              <Trash2 className="w-3.5 h-3.5 mr-2" />
-              Smazat
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Smazat skladbu?</AlertDialogTitle>
-              <AlertDialogDescription>Tato akce je nevratná. Skladba bude trvale odstraněna.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Zrušit</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Smazat'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
     </div>
   );
 }

@@ -38,6 +38,9 @@ export default function TapTempo({ onBpmDetected }) {
   const [flash, setFlash] = useState(false);
   const resetTimer = useRef(null);
 
+  const onBpmDetectedRef = useRef(onBpmDetected);
+  onBpmDetectedRef.current = onBpmDetected;
+
   const handleTap = useCallback(() => {
     const now = Date.now();
     setFlash(true);
@@ -48,7 +51,7 @@ export default function TapTempo({ onBpmDetected }) {
       const computed = calcBpm(next);
       if (computed) {
         setBpm(computed);
-        onBpmDetected(computed);
+        setTimeout(() => onBpmDetectedRef.current(computed), 0);
       }
       return next;
     });

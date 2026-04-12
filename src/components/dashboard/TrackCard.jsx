@@ -1,12 +1,15 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Music, Play, Pause, GripVertical } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2 } from "lucide-react";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { playAudio, subscribe, isPlaying } from "@/lib/audioManager";
 
-export default function TrackCard({ track, index, dragHandle }) {
+export default function TrackCard({ track, index, dragHandle, onDelete, onAddToPlaylist }) {
+  const navigate = useNavigate();
   const [playing, setPlaying] = useState(() => isPlaying(track.audio_file));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     if (!track.audio_file) return;
@@ -17,6 +20,14 @@ export default function TrackCard({ track, index, dragHandle }) {
     return unsub;
   }, [track.audio_file]);
 
+  useEffect(() => {
+    function handleClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    }
+    if (menuOpen) document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [menuOpen]);
+
   function handlePlay(e) {
     e.preventDefault();
     e.stopPropagation();
@@ -26,7 +37,6 @@ export default function TrackCard({ track, index, dragHandle }) {
 
   return (
     <div className="group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-card/60 transition-all duration-200 border border-transparent hover:border-border/40">
-      {/* Drag handle (optional) */}
       {dragHandle && (
         <div {...dragHandle} className="cursor-grab text-muted-foreground/40 hover:text-muted-foreground transition-colors flex-shrink-0">
           <GripVertical className="w-4 h-4" />
@@ -92,6 +102,49 @@ export default function TrackCard({ track, index, dragHandle }) {
       <div className="w-12 text-right flex-shrink-0">
         <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(track.duration_seconds)}</span>
       </div>
+
+      {/* 3-dot menu */}
+      {(onDelete || onAddToPlaylist) && (
+        <div className="relative flex-shrink-0" ref={menuRef}>
+          <button
+            onClick={e => { e.preventDefault(); setMenuOpen(v => !v); }}
+            className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors opacity-0 group-hover:opacity-100"
+          >
+            <MoreVertical className="w-4 h-4" />
+          </button>
+          {menuOpen && (
+            <div className="absolute right-0 top-8 z-30 bg-card border border-border/50 rounded-xl shadow-xl overflow-hidden min-w-[160px]">
+              <button onClick={() => { navigate(`/track/${track.id}`); setMenuOpen(false); }}
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">
+                <Music className="w-3.5 h-3.5" /> Otevřít detail
+              </button>
+              <button onClick={() => { navigate(`/track/${track.id}/edit`); setMenuOpen(false); }}
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">
+                <Pencil className="w-3.5 h-3.5" /> Upravit
+              </button>
+              {onAddToPlaylist && (
+                <button onClick={() => { onAddToPlaylist(track.id); setMenuOpen(false); }}
+                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">
+                  <ListMusic className="w-3.5 h-3.5" /> Přidat do playlistu
+                </button>
+              )}
+              <button onClick={() => { navigate(`/track/${track.id}`, { state: { openPromo: true } }); setMenuOpen(false); }}
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">
+                <Megaphone className="w-3.5 h-3.5" /> Promo materiály
+              </button>
+              {onDelete && (
+                <>
+                  <div className="h-px bg-border/30 mx-2" />
+                  <button onClick={() => { onDelete(track.id); setMenuOpen(false); }}
+                    className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors text-left">
+                    <Trash2 className="w-3.5 h-3.5" /> Odebrat ze sestavy
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

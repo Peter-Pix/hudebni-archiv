@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Copy, Check, Wand2, Loader2, ChevronDown, GitCompare, X } from "lucide-react";
+import MoodAnalysis from "./MoodAnalysis";
 import { base44 } from "@/api/base44Client";
 import { parseLyricsSections, countWordsAndBars, diffLyrics } from "@/lib/lyricsFormatter";
 import { cn } from "@/lib/utils";
@@ -217,6 +218,7 @@ ${currentLyrics}`,
             ))}
           </div>
         )}
+        <MoodAnalysis lyrics={currentLyrics} />
       </div>
     </div>
   );
