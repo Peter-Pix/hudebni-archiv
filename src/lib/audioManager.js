@@ -54,25 +54,42 @@ function handleEnded() {
 }
 
 function _play(url, onEnded) {
-  if (currentAudio) { currentAudio.pause(); notify(currentUrl, false); }
-  currentAudio = new Audio(url);
-  window.__amAudio = currentAudio; // expose for player UI
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.onended = null;
+    notify(currentUrl, false);
+  }
+  const audio = new Audio(url);
+  currentAudio = audio;
+  window.__amAudio = audio;
   currentUrl = url;
-  currentAudio.loop = (loopMode === 'single');
-  currentAudio.onended = () => {
-    if (currentAudio && !currentAudio.loop) {
+  audio.loop = (loopMode === 'single');
+  audio.onended = () => {
+    if (currentAudio === audio && !audio.loop) {
       notify(url, false);
       if (onEnded) onEnded();
     }
   };
-  currentAudio.play();
-  notify(url, true);
+  const playPromise = audio.play();
+  if (playPromise !== undefined) {
+    playPromise.then(() => {
+      notify(url, true);
+    }).catch(() => {
+      // play was interrupted — ignore
+    });
+  } else {
+    notify(url, true);
+  }
 }
 
 export function playAudio(url, onEnded) {
   if (currentAudio && currentUrl === url) {
-    if (currentAudio.paused) { currentAudio.play(); notify(url, true); }
-    else { currentAudio.pause(); notify(url, false); }
+    if (currentAudio.paused) {
+      currentAudio.play().then(() => notify(url, true)).catch(() => {});
+    } else {
+      currentAudio.pause();
+      notify(url, false);
+    }
     return;
   }
   _play(url, onEnded || handleEnded);
