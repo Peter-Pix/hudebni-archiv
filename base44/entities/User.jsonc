@@ -15,5 +15,8 @@
       "title": "Show Advanced Stats",
       "default": false
     }
-  }
+  },
+  "required": [
+    "role"
+  ]
 }

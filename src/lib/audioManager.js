@@ -56,6 +56,7 @@ function handleEnded() {
 function _play(url, onEnded) {
   if (currentAudio) { currentAudio.pause(); notify(currentUrl, false); }
   currentAudio = new Audio(url);
+  window.__amAudio = currentAudio; // expose for player UI
   currentUrl = url;
   currentAudio.loop = (loopMode === 'single');
   currentAudio.onended = () => {
@@ -102,6 +103,7 @@ export function stopAll() {
     notify(currentUrl, false);
     currentAudio = null;
     currentUrl = null;
+    window.__amAudio = null;
   }
   queue = [];
   queueIndex = -1;
