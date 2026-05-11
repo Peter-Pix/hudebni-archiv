@@ -1,0 +1,9 @@
+{
+  "name": "Hudebn\u00ed Archiv",
+  "site": {
+    "installCommand": "npm install",
+    "buildCommand": "npm run build",
+    "serveCommand": "npm run dev",
+    "outputDirectory": "./dist"
+  }
+}
