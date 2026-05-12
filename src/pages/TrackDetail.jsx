@@ -151,7 +151,7 @@ export default function TrackDetail() {
       {track.audio_file && (
         <div className="mb-6">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Přehrávač</h3>
-          <WaveformPlayer audioUrl={track.audio_file} />
+          <WaveformPlayer track={track} />
         </div>
       )}
 

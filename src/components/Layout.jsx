@@ -1,6 +1,8 @@
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { Disc3, Settings, Plus, LayoutDashboard, Clock, ListMusic, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import GlobalPlayer from "@/components/player/GlobalPlayer";
+import { usePlayerSpacer } from "@/components/player/usePlayerSpacer";
 
 const NAV_ITEMS = [
   { path: "/", label: "Diskografie", icon: LayoutDashboard },
@@ -12,6 +14,7 @@ const NAV_ITEMS = [
 
 export default function Layout() {
   const location = useLocation();
+  const playerSpacer = usePlayerSpacer();
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -96,10 +99,13 @@ export default function Layout() {
 
       {/* Main content */}
       <main className="flex-1 md:ml-64 min-h-screen">
-        <div className="pt-14 md:pt-0 pb-20 md:pb-0">
+        <div className={cn("pt-14 md:pt-0 pb-20 md:pb-0", playerSpacer)}>
           <Outlet />
         </div>
       </main>
+
+      {/* Global persistent player */}
+      <GlobalPlayer />
     </div>
   );
 }

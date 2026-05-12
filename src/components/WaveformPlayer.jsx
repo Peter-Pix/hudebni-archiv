@@ -1,37 +1,39 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Play, Pause, Loader2 } from "lucide-react";
 import { formatDuration } from "@/lib/formatters";
+import { useTrackPlayback, usePlayer } from "@/lib/player/usePlayer";
 import { cn } from "@/lib/utils";
 
-export default function WaveformPlayer({ audioUrl }) {
+/**
+ * Track-detail waveform viewer.
+ * Renders a decoded waveform and acts as an extended seek surface for the global player.
+ * It does NOT own its own audio element — playback is always handled by the global player.
+ */
+export default function WaveformPlayer({ track }) {
+  const audioUrl = track?.audio_file;
   const canvasRef = useRef(null);
-  const audioRef = useRef(null);
-  const animFrameRef = useRef(null);
-  const [playing, setPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [waveform, setWaveform] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [hoveredRatio, setHoveredRatio] = useState(null);
 
+  const { isCurrent, isPlaying, playTrack, togglePlay } = useTrackPlayback(track?.id);
+  const { currentTime, duration, seekRatio } = usePlayer();
+
+  // Only show progress when this track is actually playing in the global player
+  const activeTime = isCurrent ? currentTime : 0;
+  const activeDur = isCurrent ? duration : (track?.duration_seconds || 0);
+
+  // Decode waveform once per URL
   useEffect(() => {
     if (!audioUrl) return;
-    const audio = new Audio();
-    audioRef.current = audio;
-    audio.src = audioUrl;
-    audio.crossOrigin = 'anonymous';
-    audio.onloadedmetadata = () => setDuration(audio.duration);
-    audio.onended = () => { setPlaying(false); setCurrentTime(0); };
     setLoading(true);
     setWaveform(null);
-    setCurrentTime(0);
-    setDuration(0);
-    setPlaying(false);
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) { setLoading(false); return; }
     const actx = new AudioCtx();
     const safeClose = () => { try { if (actx.state !== 'closed') actx.close(); } catch {} };
-    const timeout = setTimeout(() => { setLoading(false); safeClose(); }, 10000);
+    const timeout = setTimeout(() => { setLoading(false); safeClose(); }, 12000);
 
     const xhr = new XMLHttpRequest();
     xhr.open('GET', audioUrl, true);
@@ -40,8 +42,7 @@ export default function WaveformPlayer({ audioUrl }) {
       clearTimeout(timeout);
       actx.decodeAudioData(xhr.response)
         .then(decoded => {
-          const data = decoded.getChannelData(0);
-          setWaveform(buildPeaks(data, 300));
+          setWaveform(buildPeaks(decoded.getChannelData(0), 300));
           safeClose();
           setLoading(false);
         })
@@ -50,42 +51,23 @@ export default function WaveformPlayer({ audioUrl }) {
     xhr.onerror = () => { clearTimeout(timeout); safeClose(); setLoading(false); };
     xhr.send();
 
-    return () => {
-      clearTimeout(timeout);
-      audio.pause();
-      audio.src = '';
-      cancelAnimationFrame(animFrameRef.current);
-      safeClose();
-    };
+    return () => { clearTimeout(timeout); safeClose(); };
   }, [audioUrl]);
 
-  useEffect(() => {
-    if (playing) {
-      const tick = () => {
-        if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
-        animFrameRef.current = requestAnimationFrame(tick);
-      };
-      animFrameRef.current = requestAnimationFrame(tick);
-    } else {
-      cancelAnimationFrame(animFrameRef.current);
-    }
-    return () => cancelAnimationFrame(animFrameRef.current);
-  }, [playing]);
-
-  // Draw waveform on canvas
+  // Draw
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
     const H = canvas.height;
-    const progress = duration > 0 ? currentTime / duration : 0;
-    const hoverProgress = hoveredRatio ?? -1;
+    const progress = activeDur > 0 ? activeTime / activeDur : 0;
+    const hover = hoveredRatio ?? -1;
 
     ctx.clearRect(0, 0, W, H);
 
     if (!waveform) {
-      // Loading skeleton
+      // skeleton
       for (let i = 0; i < 60; i++) {
         const x = i * (W / 60);
         const h = Math.random() * H * 0.4 + H * 0.1;
@@ -99,78 +81,68 @@ export default function WaveformPlayer({ audioUrl }) {
 
     const barW = W / waveform.length;
     const midY = H / 2;
-
     waveform.forEach((peak, i) => {
       const x = i * barW;
       const ratio = i / waveform.length;
       const barH = Math.max(2, peak * H * 0.88);
-
       let color;
       if (ratio < progress) {
-        // played — bright primary
-        const alpha = 0.7 + peak * 0.3;
-        color = `hsla(160 60% 50% / ${alpha})`;
-      } else if (hoverProgress > 0 && ratio < hoverProgress) {
-        // hover preview
+        color = `hsla(160 60% 50% / ${0.7 + peak * 0.3})`;
+      } else if (hover > 0 && ratio < hover) {
         color = 'hsl(160 40% 35%)';
       } else {
-        // unplayed
-        const alpha = 0.2 + peak * 0.4;
-        color = `hsla(150 6% 55% / ${alpha})`;
+        color = `hsla(150 6% 55% / ${0.2 + peak * 0.4})`;
       }
-
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.roundRect(x + 1, midY - barH / 2, Math.max(1.5, barW - 2), barH, 2);
       ctx.fill();
     });
 
-    // Playhead
     if (progress > 0) {
       const px = progress * W;
-      const grad = ctx.createLinearGradient(px - 1, 0, px + 2, H);
-      grad.addColorStop(0, 'hsl(160 80% 70%)');
-      grad.addColorStop(1, 'hsl(160 60% 45%)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(px - 1, 0, 2, H);
-      // glow
       ctx.shadowColor = 'hsl(160 80% 60%)';
       ctx.shadowBlur = 8;
+      ctx.fillStyle = 'hsl(160 90% 70%)';
       ctx.fillRect(px - 1, 0, 2, H);
       ctx.shadowBlur = 0;
     }
-  }, [waveform, currentTime, duration, hoveredRatio]);
+  }, [waveform, activeTime, activeDur, hoveredRatio]);
 
-  const seek = useCallback((e) => {
+  const handleClick = useCallback((e) => {
+    if (!audioUrl) return;
     const canvas = canvasRef.current;
-    const audio = audioRef.current;
-    if (!canvas || !audio || !duration) return;
+    if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    audio.currentTime = ratio * duration;
-    setCurrentTime(audio.currentTime);
-    if (!playing) { audio.play(); setPlaying(true); }
-  }, [duration, playing]);
 
-  const handleMouseMove = useCallback((e) => {
+    if (!isCurrent) {
+      // Start track in global player, then seek once duration is known
+      playTrack(track);
+      // Try to seek after a moment — the store will load and the listener picks up
+      setTimeout(() => seekRatio(ratio), 250);
+    } else {
+      seekRatio(ratio);
+    }
+  }, [audioUrl, isCurrent, playTrack, seekRatio, track]);
+
+  const handleMove = useCallback((e) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     setHoveredRatio((e.clientX - rect.left) / rect.width);
   }, []);
 
-  function togglePlay() {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (playing) { audio.pause(); setPlaying(false); }
-    else { audio.play(); setPlaying(true); }
+  function handleToggle() {
+    if (!audioUrl) return;
+    if (isCurrent) togglePlay();
+    else playTrack(track);
   }
 
   if (!audioUrl) return null;
 
   return (
     <div className="bg-gradient-to-b from-card/60 to-card/30 border border-border/40 rounded-2xl p-5 space-y-4">
-      {/* Waveform */}
       <div className="relative">
         {loading && !waveform ? (
           <div className="flex items-center gap-2 h-16 text-xs text-muted-foreground">
@@ -182,35 +154,22 @@ export default function WaveformPlayer({ audioUrl }) {
             ref={canvasRef}
             width={1200}
             height={80}
-            onClick={seek}
-            onMouseMove={handleMouseMove}
+            onClick={handleClick}
+            onMouseMove={handleMove}
             onMouseLeave={() => setHoveredRatio(null)}
             className="w-full h-[72px] cursor-pointer rounded-lg"
           />
         )}
       </div>
 
-      {/* Progress bar */}
-      <div className="space-y-1.5">
-        <div
-          className="w-full h-1 bg-muted/50 rounded-full cursor-pointer relative overflow-hidden"
-          onClick={seek}
-        >
-          <div
-            className="absolute left-0 top-0 h-full bg-primary rounded-full transition-all duration-75"
-            style={{ width: duration > 0 ? `${(currentTime / duration) * 100}%` : '0%' }}
-          />
-        </div>
-        <div className="flex justify-between text-[10px] tabular-nums text-muted-foreground">
-          <span>{formatDuration(Math.floor(currentTime))}</span>
-          <span>{formatDuration(Math.floor(duration))}</span>
-        </div>
+      <div className="flex items-center justify-between text-[10px] tabular-nums text-muted-foreground">
+        <span>{formatDuration(Math.floor(activeTime))}</span>
+        <span>{formatDuration(Math.floor(activeDur))}</span>
       </div>
 
-      {/* Controls */}
       <div className="flex items-center justify-center">
         <button
-          onClick={togglePlay}
+          onClick={handleToggle}
           disabled={loading && !waveform}
           className={cn(
             "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200",
@@ -219,7 +178,7 @@ export default function WaveformPlayer({ audioUrl }) {
             "disabled:opacity-40 disabled:cursor-not-allowed"
           )}
         >
-          {playing
+          {isCurrent && isPlaying
             ? <Pause className="w-5 h-5 fill-current" />
             : <Play className="w-5 h-5 fill-current ml-0.5" />
           }

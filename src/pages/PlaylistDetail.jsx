@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, ListMusic, Trash2, GripVertical, Pencil, Check, X } from "lucide-react";
+import { ArrowLeft, ListMusic, Trash2, GripVertical, Pencil, Check, X, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDuration, formatBpm } from "@/lib/formatters";
 import TrackCard from "@/components/dashboard/TrackCard";
+import { usePlayer } from "@/lib/player/usePlayer";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
 export default function PlaylistDetail() {
@@ -17,6 +18,13 @@ export default function PlaylistDetail() {
   const [loading, setLoading] = useState(true);
   const [editingName, setEditingName] = useState(false);
   const [nameVal, setNameVal] = useState("");
+  const { playList } = usePlayer();
+
+  function playPlaylist(startIndex = 0) {
+    const list = orderedTracks.map(x => x.track).filter(t => t.audio_file);
+    if (list.length === 0) return;
+    playList(list, Math.max(0, Math.min(startIndex, list.length - 1)));
+  }
 
   async function load() {
     const [pls, pts] = await Promise.all([
@@ -126,6 +134,10 @@ export default function PlaylistDetail() {
           <p className="text-sm text-muted-foreground">
             {orderedTracks.length} {orderedTracks.length === 1 ? 'skladba' : orderedTracks.length < 5 ? 'skladby' : 'skladeb'} · {formatDuration(totalDuration)}
           </p>
+          <Button size="sm" onClick={() => playPlaylist(0)} disabled={orderedTracks.every(({ track }) => !track.audio_file)} className="mt-4 gap-1.5 h-8 text-xs">
+            <PlayCircle className="w-3.5 h-3.5" />
+            Přehrát playlist
+          </Button>
         </div>
       </div>
 
@@ -151,7 +163,12 @@ export default function PlaylistDetail() {
                           {...provided.draggableProps}
                           className={`flex items-center gap-1 ${snapshot.isDragging ? 'opacity-80' : ''}`}
                         >
-                          <TrackCard track={track} index={i} dragHandle={provided.dragHandleProps} />
+                          <TrackCard
+                            track={track}
+                            index={i}
+                            dragHandle={provided.dragHandleProps}
+                            onPlay={() => playPlaylist(i)}
+                          />
                           <button
                             onClick={() => removeTrack(pt.id)}
                             className="flex-shrink-0 p-1.5 text-muted-foreground hover:text-destructive transition-colors"

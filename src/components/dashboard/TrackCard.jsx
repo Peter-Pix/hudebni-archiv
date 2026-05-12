@@ -1,31 +1,22 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TrackRating from "@/components/TrackRating";
-import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2 } from "lucide-react";
+import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2, Plus } from "lucide-react";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import { playAudio, subscribe, isPlaying } from "@/lib/audioManager";
+import { useTrackPlayback } from "@/lib/player/usePlayer";
 
-export default function TrackCard({ track, index, dragHandle, onDelete, onAddToPlaylist, onRatingChange }) {
+export default function TrackCard({ track, index, dragHandle, onDelete, onAddToPlaylist, onRatingChange, onPlay }) {
   const [rating, setRating] = useState(track.rating || null);
+  const { isCurrent, isPlaying: playing, playTrack, togglePlay, addToQueue, playNext } = useTrackPlayback(track.id);
 
   function handleRating(v) {
     setRating(v);
     onRatingChange?.(track.id, v);
   }
   const navigate = useNavigate();
-  const [playing, setPlaying] = useState(() => isPlaying(track.audio_file));
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
-
-  useEffect(() => {
-    if (!track.audio_file) return;
-    const unsub = subscribe(({ url, playing: p }) => {
-      if (url === track.audio_file) setPlaying(p);
-      else setPlaying(false);
-    });
-    return unsub;
-  }, [track.audio_file]);
 
   useEffect(() => {
     function handleClick(e) {
@@ -39,7 +30,9 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
     e.preventDefault();
     e.stopPropagation();
     if (!track.audio_file) return;
-    playAudio(track.audio_file);
+    if (isCurrent) togglePlay();
+    else if (onPlay) onPlay();
+    else playTrack(track);
   }
 
   return (
@@ -82,7 +75,7 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
       <Link to={`/track/${track.id}`} className="flex-1 min-w-0 group/link">
         <p className={cn(
           "text-sm font-medium truncate transition-colors",
-          playing ? "text-primary" : "group-hover:text-primary"
+          isCurrent ? "text-primary" : "group-hover:text-primary"
         )}>
           {track.title}
         </p>
@@ -132,6 +125,18 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
                 className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">
                 <Pencil className="w-3.5 h-3.5" /> Upravit
               </button>
+              {track.audio_file && (
+                <>
+                  <button onClick={() => { playNext(track); setMenuOpen(false); }}
+                    className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">
+                    <Plus className="w-3.5 h-3.5" /> Přehrát dále
+                  </button>
+                  <button onClick={() => { addToQueue(track); setMenuOpen(false); }}
+                    className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">
+                    <ListMusic className="w-3.5 h-3.5" /> Přidat do fronty
+                  </button>
+                </>
+              )}
               {onAddToPlaylist && (
                 <button onClick={() => { onAddToPlaylist(track.id); setMenuOpen(false); }}
                   className="flex items-center gap-2.5 w-full px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-left">

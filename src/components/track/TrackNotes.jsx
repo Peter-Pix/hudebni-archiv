@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { StickyNote, Plus, Trash2, Clock } from "lucide-react";
-import { getCurrentTime, getCurrentUrl } from "@/lib/audioManager";
+import { getState } from "@/lib/player/playerStore";
 import { cn } from "@/lib/utils";
 
 function formatTs(secs) {
@@ -24,7 +24,9 @@ export default function TrackNotes({ trackId, audioUrl }) {
 
   function addNote() {
     if (!text.trim()) return;
-    const ts = audioUrl && getCurrentUrl() === audioUrl ? getCurrentTime() : null;
+    const s = getState();
+    const currentTrack = s.queue[s.index];
+    const ts = audioUrl && currentTrack?.audio_file === audioUrl ? s.currentTime : null;
     const note = { id: Date.now(), text: text.trim(), timestamp: ts, created_at: new Date().toISOString() };
     save([...notes, note]);
     setText('');
