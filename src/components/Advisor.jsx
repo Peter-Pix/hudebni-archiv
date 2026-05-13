@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Send, Loader2, X, Sparkles } from "lucide-react";
-import { aiChat } from "@/config/aiConfig";
+import { Send, X, Sparkles } from "lucide-react";
 import { getUIPrefs } from "@/config/uiPrefs";
 import { cn } from "@/lib/utils";
+import { createAbortableAI } from "@/lib/aiAbort";
+import ThinkingIndicator from "@/components/ai/ThinkingIndicator";
+import StopButton from "@/components/ai/StopButton";
+import AIErrorState from "@/components/ai/AIErrorState";
 
 const SYSTEM = "Jsi stručný poradce pro hudební tvorbu. Odpovídáš v 1-3 větách. Žádné odrážky. Buď konkrétní. Mluv česky.";
 
@@ -12,8 +15,10 @@ export default function Advisor({ context }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const scrollRef = useRef(null);
   const initRef = useRef(false);
+  const abortRef = useRef(null);
 
   useEffect(() => {
     setEnabled(getUIPrefs().showAdvisor);
@@ -25,15 +30,18 @@ export default function Advisor({ context }) {
   useEffect(() => {
     if (!open || initRef.current) return;
     initRef.current = true;
+    const ai = createAbortableAI();
+    abortRef.current = ai;
     (async () => {
       setLoading(true);
       try {
-        const res = await aiChat(SYSTEM, `Kontext: ${context}\n\nDej mi krátký tip nebo postřeh k tomu, na čem teď pracuji.`);
-        setMessages([{ role: "assistant", text: res || "Tak co tě pálí?" }]);
+        const res = await ai.call(SYSTEM, `Kontext: ${context}\n\nDej mi krátký tip nebo postřeh k tomu, na čem teď pracuji.`);
+        if (res !== null) setMessages([{ role: "assistant", text: res || "Tak co tě pálí?" }]);
       } catch {
         setMessages([{ role: "assistant", text: "Tak co tě pálí?" }]);
       }
       setLoading(false);
+      abortRef.current = null;
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -42,22 +50,32 @@ export default function Advisor({ context }) {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
 
-  async function send() {
-    const text = input.trim();
+  async function send(textOverride) {
+    const text = (textOverride ?? input).trim();
     if (!text || loading) return;
+    setError(null);
     const next = [...messages, { role: "user", text }];
     setMessages(next);
     setInput("");
     setLoading(true);
+    const ai = createAbortableAI();
+    abortRef.current = ai;
     try {
       const history = next.slice(-8).map(m => `${m.role === "user" ? "Uživatel" : "Ty"}: ${m.text}`).join("\n");
-      const res = await aiChat(SYSTEM, `Kontext: ${context}\n\n${history}`);
-      setMessages([...next, { role: "assistant", text: res || "..." }]);
+      const res = await ai.call(SYSTEM, `Kontext: ${context}\n\n${history}`);
+      if (res === null) {
+        setMessages(prev => prev.slice(0, -1));
+      } else {
+        setMessages([...next, { role: "assistant", text: res || "..." }]);
+      }
     } catch (err) {
-      setMessages([...next, { role: "assistant", text: `Chyba: ${err.message}` }]);
+      setError({ message: err.message, retry: () => send(text) });
     }
     setLoading(false);
+    abortRef.current = null;
   }
+
+  function stop() { abortRef.current?.controller.abort(); }
 
   if (!enabled) return null;
 
@@ -79,23 +97,22 @@ export default function Advisor({ context }) {
             Kontext: {context || "—"}
           </div>
 
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2" style={{ maxHeight: 260 }}>
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
             {messages.map((m, i) => (
               <div key={i} className={cn(
                 "text-xs rounded-lg px-2.5 py-2 max-w-[90%] whitespace-pre-wrap leading-relaxed",
-                m.role === "user"
-                  ? "bg-primary/15 ml-auto"
-                  : "bg-muted/40 mr-auto"
+                m.role === "user" ? "bg-primary/15 ml-auto" : "bg-muted/40 mr-auto"
               )}>
                 {m.text}
               </div>
             ))}
             {loading && (
-              <div className="bg-muted/40 rounded-lg px-2.5 py-2 mr-auto inline-flex gap-1">
-                <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" />
-                <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "120ms" }} />
-                <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "240ms" }} />
+              <div className="bg-muted/40 rounded-lg px-2.5 py-2 mr-auto inline-flex">
+                <ThinkingIndicator />
               </div>
+            )}
+            {error && !loading && (
+              <AIErrorState message={error.message} onRetry={error.retry} compact />
             )}
           </div>
 
@@ -108,13 +125,17 @@ export default function Advisor({ context }) {
               disabled={loading}
               className="flex-1 h-8 px-2.5 bg-card/40 border border-border/50 rounded-md text-xs focus:outline-none focus:border-primary/40 disabled:opacity-50"
             />
-            <button
-              onClick={send}
-              disabled={loading || !input.trim()}
-              className="w-8 h-8 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 flex items-center justify-center"
-            >
-              {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            </button>
+            {loading ? (
+              <StopButton onStop={stop} compact />
+            ) : (
+              <button
+                onClick={() => send()}
+                disabled={!input.trim()}
+                className="w-8 h-8 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 flex items-center justify-center"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       )}

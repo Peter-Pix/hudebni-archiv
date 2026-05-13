@@ -1,10 +1,14 @@
 import { useState, useEffect, useRef } from "react";
-import { Send, Loader2, Headphones, History, X } from "lucide-react";
+import { Send, Headphones, History, X } from "lucide-react";
 import { aiChat } from "@/config/aiConfig";
 import { BILLY_SYSTEM, buildCatalogContext, enrichMessageWithContext } from "@/lib/billyContext";
 import { cn } from "@/lib/utils";
 import { saveConversation, getConversation, runArchiveSweep } from "@/lib/chatHistory";
 import ChatHistorySidebar from "@/components/chat/ChatHistorySidebar";
+import ThinkingIndicator from "@/components/ai/ThinkingIndicator";
+import StopButton from "@/components/ai/StopButton";
+import AIErrorState from "@/components/ai/AIErrorState";
+import { createAbortableAI } from "@/lib/aiAbort";
 
 const SCOPE = "billy";
 
@@ -15,8 +19,11 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
   const [showHistory, setShowHistory] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [stopped, setStopped] = useState(false);
   const scrollRef = useRef(null);
   const greetedRef = useRef(false);
+  const abortRef = useRef(null);
 
   useEffect(() => { runArchiveSweep(SCOPE); }, []);
 
@@ -35,26 +42,46 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
   async function sendMessage(text) {
     const userText = text.trim();
     if (!userText || loading) return;
+    setError(null);
+    setStopped(false);
+
     const enriched = enrichMessageWithContext(userText, tracks, albums);
     const next = [...messages, { role: "user", text: userText }];
     setMessages(next);
     setInput("");
     setLoading(true);
 
+    const ai = createAbortableAI();
+    abortRef.current = ai;
+
     const historyMessages = [...next.slice(0, -1), { role: "user", text: enriched }];
     const history = historyMessages.map(m => `${m.role === "user" ? "Umělec" : "Billy"}: ${m.text}`).join("\n\n");
+
     try {
-      const res = await aiChat(buildSystem(), history);
-      setMessages([...next, { role: "billy", text: res || "..." }]);
+      const res = await ai.call(buildSystem(), history);
+      if (res === null) {
+        // aborted — do not append response, surface a small note instead
+        setMessages([...next, { role: "billy", text: "_(generování zastaveno)_", system: true }]);
+        setStopped(true);
+      } else {
+        setMessages([...next, { role: "billy", text: res || "..." }]);
+      }
     } catch (err) {
-      setMessages([...next, { role: "billy", text: `Něco se rozbilo: ${err.message}` }]);
+      setError({ message: err.message, retry: () => sendMessage(text) });
+      // remove user message from view so retry works cleanly? Keep it; just show error.
     }
     setLoading(false);
+    abortRef.current = null;
+  }
+
+  function stopGeneration() {
+    abortRef.current?.controller.abort();
   }
 
   function startNew() {
     setMessages([]);
     setConversationId(null);
+    setError(null);
     greetedRef.current = false;
   }
 
@@ -63,6 +90,7 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
     if (!conv) return;
     setMessages(conv.messages || []);
     setConversationId(conv.id);
+    setError(null);
     greetedRef.current = true;
     setShowHistory(false);
   }
@@ -72,18 +100,21 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
     if (messages.length > 0) return;
     if (tracks.length === 0 && albums.length === 0) return;
     greetedRef.current = true;
+    const ai = createAbortableAI();
+    abortRef.current = ai;
     (async () => {
       setLoading(true);
       try {
-        const res = await aiChat(
+        const res = await ai.call(
           buildSystem(),
           "Podívej se na katalog a napiš první zprávu. Max 3 věty. Pozdrav a řekni co vidíš jako největší problém nebo příležitost právě teď. Žádné odrážky, žádné nadpisy."
         );
-        setMessages([{ role: "billy", text: res || "Yo. Pojďme makat." }]);
+        if (res !== null) setMessages([{ role: "billy", text: res || "Yo. Pojďme makat." }]);
       } catch {
         setMessages([{ role: "billy", text: "Yo. Pojďme makat — řekni mi, na čem jsi teď." }]);
       }
       setLoading(false);
+      abortRef.current = null;
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracks.length, albums.length]);
@@ -134,12 +165,18 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
           {loading && (
             <div className="flex items-start gap-2.5">
               <BillyAvatar />
-              <div className="bg-muted/30 rounded-2xl rounded-tl-sm px-4 py-2.5 flex gap-1">
-                <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" />
-                <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "120ms" }} />
-                <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "240ms" }} />
+              <div className="bg-muted/30 rounded-2xl rounded-tl-sm px-4 py-2.5">
+                <ThinkingIndicator />
               </div>
             </div>
+          )}
+          {error && !loading && (
+            <div className="pl-10">
+              <AIErrorState message={error.message} onRetry={error.retry} />
+            </div>
+          )}
+          {stopped && !loading && (
+            <p className="text-[10px] text-muted-foreground italic text-center">Generování bylo zastaveno</p>
           )}
         </div>
 
@@ -159,13 +196,17 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
               disabled={loading}
               className="flex-1 resize-none bg-card/40 border border-border/50 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/40 max-h-32 disabled:opacity-50"
             />
-            <button
-              onClick={() => sendMessage(input)}
-              disabled={loading || !input.trim()}
-              className="h-10 w-10 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 flex items-center justify-center"
-            >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            </button>
+            {loading ? (
+              <StopButton onStop={stopGeneration} />
+            ) : (
+              <button
+                onClick={() => sendMessage(input)}
+                disabled={!input.trim()}
+                className="h-10 w-10 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 flex items-center justify-center"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -183,6 +224,7 @@ function BillyAvatar() {
 
 function Message({ message }) {
   const isUser = message.role === "user";
+  const isSystem = message.system;
   return (
     <div className={cn("flex items-start gap-2.5", isUser && "flex-row-reverse")}>
       {!isUser && <BillyAvatar />}
@@ -190,9 +232,11 @@ function Message({ message }) {
         "max-w-[80%] px-3.5 py-2.5 text-sm whitespace-pre-wrap leading-relaxed",
         isUser
           ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm"
-          : "bg-muted/30 text-foreground rounded-2xl rounded-tl-sm"
+          : isSystem
+            ? "bg-transparent text-muted-foreground italic text-xs"
+            : "bg-muted/30 text-foreground rounded-2xl rounded-tl-sm"
       )}>
-        {message.text}
+        {message.text.replace(/^_\((.+)\)_$/, "$1")}
       </div>
     </div>
   );

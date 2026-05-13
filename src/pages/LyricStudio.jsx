@@ -9,6 +9,9 @@ import SectionList from "@/components/studio/SectionList";
 import SectionEditor from "@/components/studio/SectionEditor";
 import AIAssistantPanel from "@/components/studio/AIAssistantPanel";
 import Advisor from "@/components/Advisor.jsx";
+import UndoButton from "@/components/ai/UndoButton";
+import { useHistory } from "@/hooks/useHistory";
+import { recordRecent } from "@/lib/recentTracks.js";
 import { cn } from "@/lib/utils";
 
 export default function LyricStudio() {
@@ -25,6 +28,8 @@ export default function LyricStudio() {
   const [lastSaved, setLastSaved] = useState(null);
   const [unsavedChanges, setUnsavedChanges] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(true);
+  const [selection, setSelection] = useState(null);
+  const history = useHistory(30);
 
   // Load track
   useEffect(() => {
@@ -40,6 +45,7 @@ export default function LyricStudio() {
         setTitle(t.title);
         const parsed = parseSections(t.lyrics || "");
         setSections(parsed);
+        recordRecent(t.id, t.title, "track");
       }
       setLoading(false);
     })();
@@ -47,8 +53,21 @@ export default function LyricStudio() {
 
   const activeSection = sections[activeIndex] || sections[0];
 
+  function snapshot(label) {
+    history.push({ sections, activeIndex }, label);
+  }
+
   function markChanged() {
     setUnsavedChanges(true);
+  }
+
+  function undo() {
+    const prev = history.pop();
+    if (!prev) return;
+    setSections(prev.value.sections);
+    setActiveIndex(Math.min(prev.value.activeIndex, prev.value.sections.length - 1));
+    setSelection(null);
+    markChanged();
   }
 
   function updateSectionText(text) {
@@ -60,7 +79,30 @@ export default function LyricStudio() {
     markChanged();
   }
 
+  // Variants/AI applied to whole active section
+  function applyAIToSection(text) {
+    snapshot(`úprava: ${activeSection.label}`);
+    updateSectionText(text);
+    setSelection(null);
+  }
+
+  // Replace just the current selection range in active section
+  function replaceSelection(newText) {
+    if (!selection) return;
+    snapshot(`náhrada: "${selection.text.slice(0, 20)}…"`);
+    const t = activeSection.text;
+    const updated = t.slice(0, selection.start) + newText + t.slice(selection.end);
+    setSections(prev => {
+      const next = [...prev];
+      next[activeIndex] = { ...next[activeIndex], text: updated };
+      return next;
+    });
+    markChanged();
+    setSelection(null);
+  }
+
   function updateSectionType(newType) {
+    snapshot("změna typu sekce");
     setSections(prev => {
       const next = [...prev];
       next[activeIndex] = { ...next[activeIndex], type: newType };
@@ -70,6 +112,7 @@ export default function LyricStudio() {
   }
 
   function addSection(type) {
+    snapshot("přidání sekce");
     setSections(prev => {
       const next = [...prev, { type, label: type, text: "" }];
       const relabeled = relabelSections(next);
@@ -80,6 +123,7 @@ export default function LyricStudio() {
   }
 
   function deleteSection(index) {
+    snapshot(`smazání: ${sections[index]?.label || "sekce"}`);
     setSections(prev => {
       const next = prev.filter((_, i) => i !== index);
       const cleaned = next.length === 0 ? [{ type: "Sloka", label: "Sloka 1", text: "" }] : relabelSections(next);
@@ -90,12 +134,12 @@ export default function LyricStudio() {
   }
 
   function reorderSections(from, to) {
+    snapshot("přesun sekce");
     setSections(prev => {
       const next = [...prev];
       const [moved] = next.splice(from, 1);
       next.splice(to, 0, moved);
       const relabeled = relabelSections(next);
-      // keep active section pointing at the moved item
       if (activeIndex === from) setActiveIndex(to);
       else if (from < activeIndex && to >= activeIndex) setActiveIndex(activeIndex - 1);
       else if (from > activeIndex && to <= activeIndex) setActiveIndex(activeIndex + 1);
@@ -105,6 +149,7 @@ export default function LyricStudio() {
   }
 
   function applyAllSections(newSections) {
+    snapshot("formátování celého textu");
     setSections(newSections);
     markChanged();
   }
@@ -175,6 +220,13 @@ export default function LyricStudio() {
             </p>
           </div>
 
+          <UndoButton
+            onUndo={undo}
+            lastLabel={history.last?.label}
+            disabled={history.count === 0}
+            compact
+          />
+
           <button
             onClick={() => setAssistantOpen(v => !v)}
             className="hidden md:flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 rounded-md hover:bg-muted/40"
@@ -204,7 +256,7 @@ export default function LyricStudio() {
             <SectionList
               sections={sections}
               activeIndex={activeIndex}
-              onSelect={setActiveIndex}
+              onSelect={(i) => { setActiveIndex(i); setSelection(null); }}
               onAdd={addSection}
               onDelete={deleteSection}
               onReorder={reorderSections}
@@ -217,6 +269,7 @@ export default function LyricStudio() {
               section={activeSection}
               onChange={updateSectionText}
               onTypeChange={updateSectionType}
+              onSelectionChange={setSelection}
             />
           </div>
 
@@ -226,8 +279,10 @@ export default function LyricStudio() {
               <AIAssistantPanel
                 section={activeSection}
                 allSections={sections}
-                onApplySection={updateSectionText}
+                selection={selection}
+                onApplySection={applyAIToSection}
                 onApplyAll={applyAllSections}
+                onReplaceSelection={replaceSelection}
               />
             </div>
           )}

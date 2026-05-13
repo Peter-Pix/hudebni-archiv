@@ -11,6 +11,7 @@ import TrackStatusBadge from "@/components/TrackStatusBadge";
 import LyricsRatingPanel from "@/components/LyricsRatingPanel";
 import Advisor from "@/components/Advisor.jsx";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
+import { recordRecent } from "@/lib/recentTracks.js";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ export default function TrackDetail() {
       if (tracks.length > 0) {
         const t = tracks[0];
         setTrack(t);
+        recordRecent(t.id, t.title, "track");
         if (t.album_id) {
           const albums = await base44.entities.Album.filter({ id: t.album_id });
           if (albums.length > 0) setAlbum(albums[0]);

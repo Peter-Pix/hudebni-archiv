@@ -3,12 +3,14 @@ import { base44 } from "@/api/base44Client";
 import { Headphones, Loader2 } from "lucide-react";
 import ManagerChat from "@/components/manager/ManagerChat";
 import CatalogPanel from "@/components/manager/CatalogPanel";
+import { recordRecent } from "@/lib/recentTracks.js";
 
 export default function Manager() {
   const [tracks, setTracks] = useState([]);
   const [albums, setAlbums] = useState([]);
   const [loading, setLoading] = useState(true);
   const [preset, setPreset] = useState(null);
+  const [current, setCurrent] = useState(null);
 
   useEffect(() => {
     Promise.all([
@@ -21,8 +23,19 @@ export default function Manager() {
     });
   }, []);
 
-  function pickTrack(t) { setPreset(`Řekni mi co s "${t.title}"`); }
-  function pickAlbum(a) { setPreset(`Řekni mi co s albem "${a.title}"`); }
+  function pickTrack(t) {
+    setCurrent({ kind: "track", data: t });
+    recordRecent(t.id, t.title, "track");
+    setPreset(`Pojďme se podívat na "${t.title}".`);
+  }
+  function pickAlbum(a) {
+    setCurrent({ kind: "album", data: a });
+    recordRecent(a.id, a.title, "album");
+    setPreset(`Poraď mi, co s albem "${a.title}".`);
+  }
+  function quickPrompt(text) {
+    setPreset(text);
+  }
 
   if (loading) {
     return (
@@ -41,12 +54,12 @@ export default function Manager() {
         </div>
         <div>
           <h1 className="text-base font-medium">Billy</h1>
-          <p className="text-[11px] text-muted-foreground">Tvůj manažer · sleduje celý katalog</p>
+          <p className="text-[11px] text-muted-foreground">Tvůj manažer · ve studiu po ruce</p>
         </div>
       </div>
 
       {/* Body */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_400px] min-h-0">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_280px] min-h-0">
         <div className="min-h-0 border-r border-border/50">
           <ManagerChat
             tracks={tracks}
@@ -55,8 +68,15 @@ export default function Manager() {
             onPresetConsumed={() => setPreset(null)}
           />
         </div>
-        <div className="hidden lg:block min-h-0 bg-card/20">
-          <CatalogPanel tracks={tracks} albums={albums} onPickTrack={pickTrack} onPickAlbum={pickAlbum} />
+        <div className="hidden lg:block min-h-0 bg-card/10">
+          <CatalogPanel
+            tracks={tracks}
+            albums={albums}
+            current={current}
+            onPickTrack={pickTrack}
+            onPickAlbum={pickAlbum}
+            onQuickPrompt={quickPrompt}
+          />
         </div>
       </div>
     </div>

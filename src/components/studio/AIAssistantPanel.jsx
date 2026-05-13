@@ -1,10 +1,16 @@
 import { useState, useMemo } from "react";
-import { Loader2, Copy, Check, Sparkles, Music, ListChecks } from "lucide-react";
+import { Copy, Check, Sparkles, Music, ListChecks, Wand2, MessageSquare } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { findRhymes, improveFlow, formatLyricsText, annotateSyllables } from "@/lib/agents/textAgents";
+import { generateVariants, reviewLyrics, suggestBetterPhrasing } from "@/lib/agents/lyricsAgents";
+import { createAbortableAI } from "@/lib/aiAbort";
+import ThinkingIndicator from "@/components/ai/ThinkingIndicator";
+import StopButton from "@/components/ai/StopButton";
+import AIErrorState from "@/components/ai/AIErrorState";
+import VariantPicker from "@/components/ai/VariantPicker";
 
 function RhymeChip({ text }) {
   const [copied, setCopied] = useState(false);
@@ -18,9 +24,7 @@ function RhymeChip({ text }) {
       onClick={copy}
       className={cn(
         "text-xs px-2.5 py-1.5 rounded-full border transition-all",
-        copied
-          ? "bg-primary/20 border-primary/40 text-primary"
-          : "bg-card/60 border-border/40 hover:bg-card hover:border-primary/40"
+        copied ? "bg-primary/20 border-primary/40 text-primary" : "bg-card/60 border-border/40 hover:bg-card hover:border-primary/40"
       )}
     >
       {copied ? <Check className="w-3 h-3 inline mr-1" /> : <Copy className="w-3 h-3 inline mr-1 opacity-50" />}
@@ -29,14 +33,37 @@ function RhymeChip({ text }) {
   );
 }
 
-export default function AIAssistantPanel({ section, allSections, onApplySection, onApplyAll }) {
-  const [tab, setTab] = useState("rhymes");
+// Tracks loading + abort + error state for a single async AI op
+function useAIOp() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [abortCtrl, setAbortCtrl] = useState(null);
+
+  async function run(fn) {
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await fn();
+      return result;
+    } catch (err) {
+      setError(err.message || "Něco se nepovedlo");
+      return null;
+    } finally {
+      setLoading(false);
+      setAbortCtrl(null);
+    }
+  }
+
+  return { loading, error, setError, abortCtrl, setAbortCtrl, run };
+}
+
+export default function AIAssistantPanel({ section, allSections, selection, onApplySection, onApplyAll, onReplaceSelection }) {
+  const [tab, setTab] = useState("edit");
 
   // Rhymes
   const [rhymeWord, setRhymeWord] = useState("");
   const [rhymes, setRhymes] = useState([]);
-  const [loadingRhymes, setLoadingRhymes] = useState(false);
-  const [rhymeError, setRhymeError] = useState(null);
+  const rhymesOp = useAIOp();
 
   // Flow
   const annotated = useMemo(() => annotateSyllables(section?.text || ""), [section?.text]);
@@ -46,48 +73,109 @@ export default function AIAssistantPanel({ section, allSections, onApplySection,
     return Math.round(lines.reduce((s, l) => s + l.syllables, 0) / lines.length);
   }, [annotated]);
   const [targetSyllables, setTargetSyllables] = useState(avgSyllables);
-  const [flowPreview, setFlowPreview] = useState("");
-  const [loadingFlow, setLoadingFlow] = useState(false);
-  const [flowError, setFlowError] = useState(null);
+  const [flowVariants, setFlowVariants] = useState(null);
+  const flowOp = useAIOp();
+
+  // Edit (variants on selection or whole section)
+  const [editInstruction, setEditInstruction] = useState("");
+  const [editVariants, setEditVariants] = useState(null);
+  const editOp = useAIOp();
+
+  // Review
+  const [review, setReview] = useState(null);
+  const reviewOp = useAIOp();
 
   // Format
   const [fmtOpts, setFmtOpts] = useState({ capitalize: true, stripPunct: true, stripSpaces: true });
   const [fmtPreview, setFmtPreview] = useState(null);
 
-  async function handleFindRhymes() {
-    if (!rhymeWord.trim()) return;
-    setLoadingRhymes(true);
+  // What's selected for "edit"
+  const selectedText = (selection && selection.text) || section?.text || "";
+  const selectionScope = selection ? "vybraný úryvek" : "celou sekci";
+
+  // Helpers ----------------------------------------------------------
+  function stopOp(op) { op.abortCtrl?.controller.abort(); }
+
+  async function runRhymes() {
+    const word = rhymeWord.trim();
+    if (!word) return;
     setRhymes([]);
-    setRhymeError(null);
-    try {
-      const ctx = section?.text || "";
-      const result = await findRhymes(rhymeWord.trim(), ctx);
+    await rhymesOp.run(async () => {
+      const result = await findRhymes(word, section?.text || "");
       setRhymes(result);
-    } catch (e) {
-      setRhymeError("Nepodařilo se najít rýmy. Zkus to znovu.");
-    }
-    setLoadingRhymes(false);
+    });
   }
 
-  async function handleImproveFlow() {
+  async function runFlow() {
     if (!section?.text) return;
-    setLoadingFlow(true);
-    setFlowPreview("");
-    setFlowError(null);
-    try {
-      const result = await improveFlow(section.text, section.type, targetSyllables);
-      setFlowPreview(result.trim());
-    } catch (e) {
-      setFlowError("Nepodařilo se vyladit flow. Zkus to znovu.");
-    }
-    setLoadingFlow(false);
+    setFlowVariants(null);
+    const ai = createAbortableAI();
+    flowOp.setAbortCtrl(ai);
+    await flowOp.run(async () => {
+      // We use improveFlow once + ask for 2 alt phrasings via variants for richer choice
+      const main = await improveFlow(section.text, section.type, targetSyllables);
+      if (ai.isAborted()) return;
+      const alts = await generateVariants({
+        original: section.text,
+        scope: `sekci (${section.type})`,
+        instruction: `Uprav tak, aby řádky měly cca ${targetSyllables} slabik. Zachovej smysl a styl.`,
+        count: 2,
+        context: section.text
+      });
+      if (ai.isAborted()) return;
+      setFlowVariants([main.trim(), ...alts].filter(Boolean));
+    });
   }
 
-  function applyFlow() {
-    if (flowPreview) {
-      onApplySection(flowPreview);
-      setFlowPreview("");
-    }
+  async function runEdit() {
+    if (!selectedText) return;
+    setEditVariants(null);
+    const ai = createAbortableAI();
+    editOp.setAbortCtrl(ai);
+    await editOp.run(async () => {
+      const variants = await generateVariants({
+        original: selectedText,
+        scope: selectionScope,
+        instruction: editInstruction || "Navrhni lepší obraty, zachovej smysl a styl.",
+        count: 3,
+        context: section?.text
+      });
+      if (ai.isAborted()) return;
+      setEditVariants(variants);
+    });
+  }
+
+  async function runReview() {
+    if (!section?.text) return;
+    setReview(null);
+    const ai = createAbortableAI();
+    reviewOp.setAbortCtrl(ai);
+    await reviewOp.run(async () => {
+      const result = await reviewLyrics(section.text, `Typ: ${section.type}`);
+      if (ai.isAborted()) return;
+      setReview(result);
+    });
+  }
+
+  async function runQuickBetter() {
+    if (!selectedText) return;
+    setEditVariants(null);
+    editOp.run(async () => {
+      const variants = await suggestBetterPhrasing(selectedText, section?.text);
+      setEditVariants(variants);
+    });
+  }
+
+  function applyEdit(text) {
+    if (selection && onReplaceSelection) onReplaceSelection(text);
+    else onApplySection(text);
+    setEditVariants(null);
+    setEditInstruction("");
+  }
+
+  function applyFlow(text) {
+    onApplySection(text);
+    setFlowVariants(null);
   }
 
   function previewFormat(target) {
@@ -122,11 +210,84 @@ export default function AIAssistantPanel({ section, allSections, onApplySection,
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid grid-cols-3 w-full mb-3">
-          <TabsTrigger value="rhymes" className="text-xs">Rýmy</TabsTrigger>
-          <TabsTrigger value="flow" className="text-xs">Flow</TabsTrigger>
-          <TabsTrigger value="format" className="text-xs">Formát</TabsTrigger>
+        <TabsList className="grid grid-cols-4 w-full mb-3">
+          <TabsTrigger value="edit" className="text-[11px]">Upravit</TabsTrigger>
+          <TabsTrigger value="rhymes" className="text-[11px]">Rýmy</TabsTrigger>
+          <TabsTrigger value="flow" className="text-[11px]">Flow</TabsTrigger>
+          <TabsTrigger value="format" className="text-[11px]">Formát</TabsTrigger>
         </TabsList>
+
+        {/* EDIT — selection-aware variants */}
+        <TabsContent value="edit" className="space-y-3 mt-0">
+          <div className="bg-card/40 rounded-lg p-2.5 text-[11px]">
+            <p className="text-muted-foreground">
+              Cíl úpravy: <span className="text-foreground font-medium">{selectionScope}</span>
+            </p>
+            {selection && (
+              <p className="text-foreground/70 mt-1 italic line-clamp-2 font-mono">
+                "{selection.text.slice(0, 100)}{selection.text.length > 100 ? "…" : ""}"
+              </p>
+            )}
+            {!selection && (
+              <p className="text-muted-foreground/60 mt-1 text-[10px]">
+                Tip: označ řádku nebo část textu v editoru, AI ji přepíše cíleně.
+              </p>
+            )}
+          </div>
+
+          <div className="flex gap-1.5">
+            <Input
+              value={editInstruction}
+              onChange={(e) => setEditInstruction(e.target.value)}
+              placeholder="Co s tím? (volitelné)"
+              className="h-8 text-xs"
+            />
+            {editOp.loading ? (
+              <StopButton onStop={() => stopOp(editOp)} compact />
+            ) : (
+              <Button size="sm" onClick={runEdit} disabled={!selectedText} className="h-8 text-xs gap-1">
+                <Wand2 className="w-3 h-3" /> 3 návrhy
+              </Button>
+            )}
+          </div>
+
+          <Button size="sm" variant="outline" onClick={runQuickBetter} disabled={editOp.loading || !selectedText} className="h-7 text-xs w-full">
+            Navrhni lepší obraty
+          </Button>
+
+          {editOp.loading && <ThinkingIndicator />}
+          {editOp.error && <AIErrorState message={editOp.error} onRetry={runEdit} compact />}
+          {editVariants && (
+            <VariantPicker
+              title={selection ? "Náhrada vybraného" : "Náhrada sekce"}
+              variants={editVariants}
+              onApply={applyEdit}
+              onRetry={runEdit}
+              onDiscard={() => setEditVariants(null)}
+              loading={editOp.loading}
+            />
+          )}
+
+          {/* Review */}
+          <div className="pt-2 border-t border-border/30">
+            {!reviewOp.loading ? (
+              <Button size="sm" variant="ghost" onClick={runReview} disabled={!section?.text} className="h-7 text-xs gap-1 w-full justify-start">
+                <MessageSquare className="w-3 h-3" /> Zhodnoť text
+              </Button>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <ThinkingIndicator />
+                <StopButton onStop={() => stopOp(reviewOp)} compact />
+              </div>
+            )}
+            {reviewOp.error && <AIErrorState message={reviewOp.error} onRetry={runReview} compact />}
+            {review && (
+              <div className="bg-primary/5 border border-primary/20 rounded-lg p-2.5 text-xs leading-relaxed mt-2">
+                {review}
+              </div>
+            )}
+          </div>
+        </TabsContent>
 
         {/* RHYMES */}
         <TabsContent value="rhymes" className="space-y-3 mt-0">
@@ -136,22 +297,23 @@ export default function AIAssistantPanel({ section, allSections, onApplySection,
               <Input
                 value={rhymeWord}
                 onChange={(e) => setRhymeWord(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleFindRhymes()}
+                onKeyDown={(e) => e.key === "Enter" && runRhymes()}
                 placeholder="např. láska"
                 className="h-8 text-xs"
               />
-              <Button size="sm" onClick={handleFindRhymes} disabled={loadingRhymes || !rhymeWord.trim()} className="h-8 text-xs">
-                {loadingRhymes ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Najít"}
+              <Button size="sm" onClick={runRhymes} disabled={rhymesOp.loading || !rhymeWord.trim()} className="h-8 text-xs">
+                {rhymesOp.loading ? "..." : "Najít"}
               </Button>
             </div>
           </div>
-          {rhymeError && <p className="text-xs text-destructive">{rhymeError}</p>}
+          {rhymesOp.loading && <ThinkingIndicator />}
+          {rhymesOp.error && <AIErrorState message={rhymesOp.error} onRetry={runRhymes} compact />}
           {rhymes.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-2">
               {rhymes.map((r, i) => <RhymeChip key={i} text={r} />)}
             </div>
           )}
-          {!loadingRhymes && rhymes.length === 0 && !rhymeError && (
+          {!rhymesOp.loading && rhymes.length === 0 && !rhymesOp.error && (
             <p className="text-[11px] text-muted-foreground/60">Klikni na rým pro zkopírování.</p>
           )}
         </TabsContent>
@@ -180,24 +342,27 @@ export default function AIAssistantPanel({ section, allSections, onApplySection,
                 max={24}
                 className="h-8 text-xs"
               />
-              <Button size="sm" onClick={handleImproveFlow} disabled={loadingFlow || !section?.text} className="h-8 text-xs whitespace-nowrap">
-                {loadingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Music className="w-3.5 h-3.5 mr-1" />Vyladit</>}
-              </Button>
+              {flowOp.loading ? (
+                <StopButton onStop={() => stopOp(flowOp)} compact />
+              ) : (
+                <Button size="sm" onClick={runFlow} disabled={!section?.text} className="h-8 text-xs whitespace-nowrap gap-1">
+                  <Music className="w-3 h-3" /> Vyladit
+                </Button>
+              )}
             </div>
           </div>
 
-          {flowError && <p className="text-xs text-destructive">{flowError}</p>}
-
-          {flowPreview && (
-            <div className="space-y-2">
-              <div className="bg-primary/5 border border-primary/30 rounded-lg p-3 text-xs leading-6 font-mono whitespace-pre-wrap max-h-60 overflow-y-auto">
-                {flowPreview}
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" onClick={applyFlow} className="h-7 text-xs flex-1">Použít</Button>
-                <Button size="sm" variant="outline" onClick={() => setFlowPreview("")} className="h-7 text-xs">Zahodit</Button>
-              </div>
-            </div>
+          {flowOp.loading && <ThinkingIndicator />}
+          {flowOp.error && <AIErrorState message={flowOp.error} onRetry={runFlow} compact />}
+          {flowVariants && (
+            <VariantPicker
+              title="Vyladěné flow"
+              variants={flowVariants}
+              onApply={applyFlow}
+              onRetry={runFlow}
+              onDiscard={() => setFlowVariants(null)}
+              loading={flowOp.loading}
+            />
           )}
         </TabsContent>
 

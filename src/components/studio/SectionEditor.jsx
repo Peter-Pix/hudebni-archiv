@@ -3,12 +3,13 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { getSectionColor, SECTION_TYPES } from "@/utils/sectionParser";
 import { annotateSyllables, formatLyricsText } from "@/lib/agents/textAgents";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { getUIPrefs } from "@/config/uiPrefs";
 
-export default function SectionEditor({ section, onChange, onTypeChange }) {
+export default function SectionEditor({ section, onChange, onTypeChange, onSelectionChange }) {
   const annotated = useMemo(() => annotateSyllables(section.text), [section.text]);
   const [showSyllables, setShowSyllables] = useState(getUIPrefs().showSyllableCount);
+  const textareaRef = useRef(null);
 
   useEffect(() => {
     const h = () => setShowSyllables(getUIPrefs().showSyllableCount);
@@ -18,6 +19,22 @@ export default function SectionEditor({ section, onChange, onTypeChange }) {
 
   function handleFormat() {
     onChange(formatLyricsText(section.text));
+  }
+
+  function handleSelect() {
+    const el = textareaRef.current;
+    if (!el || !onSelectionChange) return;
+    const { selectionStart, selectionEnd } = el;
+    if (selectionStart === selectionEnd) {
+      onSelectionChange(null);
+      return;
+    }
+    const text = section.text.slice(selectionStart, selectionEnd);
+    if (text.trim().length === 0) {
+      onSelectionChange(null);
+      return;
+    }
+    onSelectionChange({ start: selectionStart, end: selectionEnd, text });
   }
 
   return (
@@ -44,8 +61,11 @@ export default function SectionEditor({ section, onChange, onTypeChange }) {
 
       {/* Textarea */}
       <textarea
+        ref={textareaRef}
         value={section.text}
         onChange={(e) => onChange(e.target.value)}
+        onSelect={handleSelect}
+        onBlur={() => setTimeout(handleSelect, 100)}
         placeholder="Napiš text této sekce…"
         className={cn(
           "w-full min-h-[260px] p-4 rounded-xl bg-card/40 border border-border/40",

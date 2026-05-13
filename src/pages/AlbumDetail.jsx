@@ -11,6 +11,7 @@ import TracklistAnalyzer from "@/components/album/TracklistAnalyzer";
 import LyricsExporter from "@/components/album/LyricsExporter";
 import AlbumAIPanel from "@/components/ai/AlbumAIPanel";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
+import { recordRecent } from "@/lib/recentTracks.js";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -48,7 +49,10 @@ export default function AlbumDetail() {
         base44.entities.Album.filter({ id }),
         base44.entities.Track.filter({ album_id: id }, 'track_number'),
       ]);
-      if (albums.length > 0) setAlbum(albums[0]);
+      if (albums.length > 0) {
+        setAlbum(albums[0]);
+        recordRecent(albums[0].id, albums[0].title, "album");
+      }
       setTracks(allTracks);
       setLoading(false);
     }
