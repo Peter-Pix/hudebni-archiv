@@ -3,6 +3,7 @@ import { Disc3, Settings, Plus, LayoutDashboard, ListMusic, BookOpen, PenLine, M
 import { cn } from "@/lib/utils";
 import GlobalPlayer from "@/components/player/GlobalPlayer";
 import { usePlayerSpacer } from "@/components/player/usePlayerSpacer";
+import DisplayPrefsMenu from "@/components/DisplayPrefsMenu";
 
 const NAV_ITEMS = [
   { path: "/", label: "Katalog", icon: LayoutDashboard },
@@ -101,6 +102,7 @@ export default function Layout() {
           <span className="font-semibold text-sm">Hudební Archiv</span>
         </Link>
         <div className="flex items-center gap-2">
+          <DisplayPrefsMenu />
           <Link to="/manager" className="w-8 h-8 rounded-lg bg-foreground text-background flex items-center justify-center">
             <Headphones className="w-4 h-4" />
           </Link>
@@ -141,8 +143,13 @@ export default function Layout() {
         </Link>
       </div>
 
+      {/* Desktop top-right prefs */}
+      <div className="hidden md:flex fixed top-3 right-4 z-30">
+        <DisplayPrefsMenu />
+      </div>
+
       {/* Main content */}
-      <main className="flex-1 md:ml-64 min-h-screen">
+      <main className="flex-1 md:ml-64 min-h-screen relative">
         <div className={cn("pt-14 md:pt-0 pb-20 md:pb-0", isManager ? "" : playerSpacer)}>
           <Outlet />
         </div>

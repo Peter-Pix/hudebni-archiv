@@ -1,24 +1,55 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Save, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle2, Loader2, Sparkles, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getAIConfig, saveAIConfig, aiChat } from "@/config/aiConfig";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { saveAIConfig, aiChat } from "@/config/aiConfig";
+import { useAI } from "@/context/AIContext";
 
 const PROVIDERS = [
-  { id: "ollama", label: "Ollama Cloud", desc: "Llama 3.2 via Ollama.com API" },
-  { id: "gemini", label: "Google Gemini", desc: "Gemini 1.5 Flash" },
-  { id: "base44", label: "Base44 (Claude)", desc: "Claude Sonnet (uses credits)" }
+  { id: "ollama", label: "Ollama Cloud", desc: "Open-source modely" },
+  { id: "gemini", label: "Google Gemini", desc: "Rychlý, výborná čeština" },
+  { id: "base44", label: "Base44 (Claude)", desc: "Nejkvalitnější, kredity" }
+];
+
+const OLLAMA_MODELS = {
+  recommended: [
+    { id: "qwen2.5:7b", label: "Qwen 2.5 7B — nejlepší pro češtinu" },
+    { id: "mistral:7b", label: "Mistral 7B — rychlý, dobrá čeština" },
+  ],
+  general: [
+    { id: "llama3.2", label: "Llama 3.2 — default" },
+    { id: "llama3.1:8b", label: "Llama 3.1 8B" },
+    { id: "gemma3:4b", label: "Gemma 3 4B" },
+    { id: "gpt-oss:120b", label: "GPT-OSS 120B (Ollama Cloud)" },
+  ]
+};
+
+const GEMINI_MODELS = [
+  { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash — nejrychlejší, výborná čeština ⭐" },
+  { id: "gemini-1.5-pro", label: "Gemini 1.5 Pro — nejkvalitnější" },
+  { id: "gemini-1.5-flash", label: "Gemini 1.5 Flash" },
+];
+
+const BASE44_MODELS = [
+  { id: "claude-sonnet-4-20250514", label: "Claude Sonnet 4 — výborná čeština ⭐" },
+  { id: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5 — rychlý" },
 ];
 
 export default function Settings() {
-  const [config, setConfig] = useState(getAIConfig());
+  const { config, updateConfig } = useAI();
+  const [draft, setDraft] = useState(config);
   const [saved, setSaved] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
 
+  function setField(key, value) {
+    setDraft(d => ({ ...d, [key]: value }));
+  }
+
   function handleSave() {
-    saveAIConfig(config);
+    updateConfig(draft);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -26,10 +57,10 @@ export default function Settings() {
   async function handleTest() {
     setTesting(true);
     setTestResult(null);
-    saveAIConfig(config);
+    saveAIConfig(draft);
     try {
       const reply = await aiChat("Odpovídej česky, krátce.", "Řekni 'funguje' jedním slovem.");
-      setTestResult({ ok: true, text: reply.slice(0, 200) });
+      setTestResult({ ok: true, text: (reply || "").slice(0, 50) });
     } catch (err) {
       setTestResult({ ok: false, text: err.message });
     }
@@ -46,7 +77,15 @@ export default function Settings() {
       </div>
 
       <h1 className="text-3xl font-bold tracking-tight mb-2">Nastavení</h1>
-      <p className="text-sm text-muted-foreground mb-8">AI poskytovatel a klíče</p>
+      <p className="text-sm text-muted-foreground mb-6">AI poskytovatel, modely a klíče</p>
+
+      {/* Czech tip */}
+      <div className="mb-6 bg-primary/5 border border-primary/20 rounded-xl p-3 flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+        <p className="text-xs text-foreground/80 leading-relaxed">
+          <strong>Pro nejlepší výsledky v češtině doporučujeme:</strong> Gemini 2.0 Flash (rychlost) nebo Claude Sonnet (kvalita).
+        </p>
+      </div>
 
       <section className="mb-8">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
@@ -56,9 +95,9 @@ export default function Settings() {
           {PROVIDERS.map(p => (
             <button
               key={p.id}
-              onClick={() => setConfig({ ...config, provider: p.id })}
+              onClick={() => setField("provider", p.id)}
               className={`text-left p-4 rounded-xl border transition-colors ${
-                config.provider === p.id
+                draft.provider === p.id
                   ? "bg-primary/10 border-primary/40"
                   : "bg-card/40 border-border/50 hover:border-border"
               }`}
@@ -69,60 +108,94 @@ export default function Settings() {
           ))}
         </div>
 
-        {config.provider === "ollama" && (
+        {draft.provider === "ollama" && (
           <div className="space-y-3 bg-card/40 border border-border/50 rounded-xl p-4">
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">API klíč</label>
               <Input
                 type="password"
-                value={config.ollamaApiKey}
-                onChange={(e) => setConfig({ ...config, ollamaApiKey: e.target.value })}
+                value={draft.ollamaApiKey}
+                onChange={(e) => setField("ollamaApiKey", e.target.value)}
                 placeholder="ollama_..."
               />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Model</label>
-              <Input
-                value={config.ollamaModel}
-                onChange={(e) => setConfig({ ...config, ollamaModel: e.target.value })}
-                placeholder="llama3.2"
-              />
+              <Select value={draft.ollamaModel} onValueChange={v => setField("ollamaModel", v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Vyberte model" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Doporučeno pro češtinu</SelectLabel>
+                    {OLLAMA_MODELS.recommended.map(m => (
+                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                  <SelectGroup>
+                    <SelectLabel>Obecné</SelectLabel>
+                    {OLLAMA_MODELS.general.map(m => (
+                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Base URL</label>
               <Input
-                value={config.ollamaBaseUrl}
-                onChange={(e) => setConfig({ ...config, ollamaBaseUrl: e.target.value })}
+                value={draft.ollamaBaseUrl}
+                onChange={(e) => setField("ollamaBaseUrl", e.target.value)}
               />
             </div>
           </div>
         )}
 
-        {config.provider === "gemini" && (
+        {draft.provider === "gemini" && (
           <div className="space-y-3 bg-card/40 border border-border/50 rounded-xl p-4">
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">API klíč</label>
               <Input
                 type="password"
-                value={config.geminiApiKey}
-                onChange={(e) => setConfig({ ...config, geminiApiKey: e.target.value })}
+                value={draft.geminiApiKey}
+                onChange={(e) => setField("geminiApiKey", e.target.value)}
                 placeholder="AIza..."
               />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Model</label>
-              <Input
-                value={config.geminiModel}
-                onChange={(e) => setConfig({ ...config, geminiModel: e.target.value })}
-                placeholder="gemini-1.5-flash"
-              />
+              <Select value={draft.geminiModel} onValueChange={v => setField("geminiModel", v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Vyberte model" />
+                </SelectTrigger>
+                <SelectContent>
+                  {GEMINI_MODELS.map(m => (
+                    <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         )}
 
-        {config.provider === "base44" && (
-          <div className="bg-card/40 border border-border/50 rounded-xl p-4 text-sm text-muted-foreground">
-            Používá vestavěnou Base44 LLM integraci (Claude Sonnet). Spotřebovává kredity.
+        {draft.provider === "base44" && (
+          <div className="space-y-3 bg-card/40 border border-border/50 rounded-xl p-4">
+            <p className="text-xs text-muted-foreground">
+              Používá vestavěnou Base44 LLM integraci. Spotřebovává kredity.
+            </p>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1.5 block">Model</label>
+              <Select value={draft.base44Model} onValueChange={v => setField("base44Model", v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Vyberte model" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BASE44_MODELS.map(m => (
+                    <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         )}
       </section>
@@ -138,7 +211,7 @@ export default function Settings() {
         </Button>
         {testResult && (
           <span className={`text-sm ${testResult.ok ? "text-emerald-400" : "text-destructive"}`}>
-            {testResult.ok ? `✓ ${testResult.text}` : `✗ ${testResult.text}`}
+            {testResult.ok ? `✓ "${testResult.text}"` : `✗ ${testResult.text}`}
           </span>
         )}
       </div>

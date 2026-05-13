@@ -9,7 +9,7 @@ import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import TrackSocialSection from "@/components/social/TrackSocialSection";
 import TrackStatusBadge from "@/components/TrackStatusBadge";
 import LyricsRatingPanel from "@/components/LyricsRatingPanel";
-import AdvisorPanel from "@/components/AdvisorPanel";
+import Advisor from "@/components/Advisor.jsx";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
@@ -70,7 +70,7 @@ export default function TrackDetail() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 relative">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
         <button onClick={() => navigate(-1)} className="hover:text-foreground transition-colors">
@@ -194,16 +194,7 @@ export default function TrackDetail() {
         </div>
       )}
 
-      <AdvisorPanel context={{
-        page: "track",
-        title: track.title,
-        lyrics_status: track.lyrics_status,
-        track_status: track.track_status,
-        score: track.lyrics_score,
-        has_audio: !!track.audio_file,
-        bpm: track.bpm,
-        genre: track.genre
-      }} />
+      <Advisor context={`Skladba: "${track.title}", stav textu: ${track.lyrics_status || 'draft'}, skóre: ${track.lyrics_score ?? 'neohodnoceno'}`} />
       
 
       {/* Social content */}

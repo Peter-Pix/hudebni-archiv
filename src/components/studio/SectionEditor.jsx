@@ -3,10 +3,18 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { getSectionColor, SECTION_TYPES } from "@/utils/sectionParser";
 import { annotateSyllables, formatLyricsText } from "@/lib/agents/textAgents";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { getUIPrefs } from "@/config/uiPrefs";
 
 export default function SectionEditor({ section, onChange, onTypeChange }) {
   const annotated = useMemo(() => annotateSyllables(section.text), [section.text]);
+  const [showSyllables, setShowSyllables] = useState(getUIPrefs().showSyllableCount);
+
+  useEffect(() => {
+    const h = () => setShowSyllables(getUIPrefs().showSyllableCount);
+    window.addEventListener("ui_prefs_changed", h);
+    return () => window.removeEventListener("ui_prefs_changed", h);
+  }, []);
 
   function handleFormat() {
     onChange(formatLyricsText(section.text));
@@ -49,7 +57,7 @@ export default function SectionEditor({ section, onChange, onTypeChange }) {
       />
 
       {/* Syllable count panel */}
-      <div className="bg-card/30 border border-border/30 rounded-xl p-4">
+      {showSyllables && <div className="bg-card/30 border border-border/30 rounded-xl p-4">
         <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
           Slabiky na řádek
         </h4>
@@ -80,7 +88,7 @@ export default function SectionEditor({ section, onChange, onTypeChange }) {
             ))}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PostGeneratorTab from "@/components/social/PostGeneratorTab";
 import CampaignsTab from "@/components/social/CampaignsTab";
 import ContentBankTab from "@/components/social/ContentBankTab";
-import AdvisorPanel from "@/components/AdvisorPanel";
+import Advisor from "@/components/Advisor.jsx";
 
 export default function SocialStudio() {
   const [searchParams] = useSearchParams();
@@ -13,9 +13,7 @@ export default function SocialStudio() {
   const [tab, setTab] = useState("generator");
 
   return (
-    <>
-    <AdvisorPanel context={{ page: "social_studio", preselected_track: preselectTrackId || null, tab }} />
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 relative">
       <div className="flex items-center gap-3 mb-6">
         <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center">
           <Megaphone className="w-5 h-5 text-primary" />
@@ -45,7 +43,8 @@ export default function SocialStudio() {
           <ContentBankTab />
         </TabsContent>
       </Tabs>
+
+      <Advisor context={`Social Studio, tab: ${tab}, track: ${preselectTrackId || 'žádný'}`} />
     </div>
-    </>
   );
 }

@@ -75,7 +75,7 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
       try {
         const res = await aiChat(
           buildSystem(),
-          "Pozdrav umělce v jedné větě. Pak rovnou dej top 3 priority pro tento týden, krátce a konkrétně, podle katalogu."
+          "Podívej se na katalog a napiš první zprávu. Max 3 věty. Pozdrav a řekni co vidíš jako největší problém nebo příležitost právě teď. Žádné odrážky, žádné nadpisy."
         );
         setMessages([{ role: "billy", text: res || "Yo. Pojďme makat." }]);
       } catch {

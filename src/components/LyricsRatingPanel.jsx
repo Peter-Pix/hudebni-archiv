@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sparkles, Loader2, Check, X } from "lucide-react";
+import { getUIPrefs } from "@/config/uiPrefs";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { rateLyrics } from "@/lib/agents/ratingAgent";
@@ -16,6 +17,14 @@ const BREAKDOWN_LABELS = {
 
 export default function LyricsRatingPanel({ track, onUpdated }) {
   const [loading, setLoading] = useState(false);
+  const [showBreakdown, setShowBreakdown] = useState(getUIPrefs().showScoreBreakdown);
+
+  useEffect(() => {
+    const h = () => setShowBreakdown(getUIPrefs().showScoreBreakdown);
+    window.addEventListener("ui_prefs_changed", h);
+    return () => window.removeEventListener("ui_prefs_changed", h);
+  }, []);
+
   let stored = null;
   try { stored = track.lyrics_notes ? JSON.parse(track.lyrics_notes) : null; } catch { stored = null; }
 
@@ -65,7 +74,7 @@ export default function LyricsRatingPanel({ track, onUpdated }) {
           </div>
 
           {/* Breakdown */}
-          <div className="space-y-2 flex-1 min-w-0">
+          {showBreakdown && <div className="space-y-2 flex-1 min-w-0">
             {Object.entries(stored.breakdown || {}).map(([k, v]) => (
               <div key={k}>
                 <div className="flex items-center justify-between text-xs mb-1">
@@ -77,7 +86,7 @@ export default function LyricsRatingPanel({ track, onUpdated }) {
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
         </div>
       )}
 

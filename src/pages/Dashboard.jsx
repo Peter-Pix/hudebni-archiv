@@ -8,6 +8,7 @@ import QuickStats from "@/components/dashboard/QuickStats";
 import NeedsWorkRow from "@/components/dashboard/NeedsWorkRow";
 import TrackCard from "@/components/dashboard/TrackCard";
 import AlbumCard from "@/components/dashboard/AlbumCard";
+import { getUIPrefs } from "@/config/uiPrefs";
 
 export default function Dashboard() {
   const [tracks, setTracks] = useState([]);
@@ -15,6 +16,13 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [uiPrefs, setUiPrefs] = useState(getUIPrefs());
+
+  useEffect(() => {
+    const handler = () => setUiPrefs(getUIPrefs());
+    window.addEventListener("ui_prefs_changed", handler);
+    return () => window.removeEventListener("ui_prefs_changed", handler);
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -91,7 +99,7 @@ export default function Dashboard() {
       </div>
 
       {/* Quick stats (4 cards) */}
-      <QuickStats tracks={tracks} />
+      {uiPrefs.showQuickStats && <QuickStats tracks={tracks} />}
 
       {/* Needs work */}
       <NeedsWorkRow tracks={tracks} />

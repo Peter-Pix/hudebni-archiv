@@ -8,7 +8,7 @@ import { parseSections, sectionsToText, relabelSections } from "@/utils/sectionP
 import SectionList from "@/components/studio/SectionList";
 import SectionEditor from "@/components/studio/SectionEditor";
 import AIAssistantPanel from "@/components/studio/AIAssistantPanel";
-import AdvisorPanel from "@/components/AdvisorPanel";
+import Advisor from "@/components/Advisor.jsx";
 import { cn } from "@/lib/utils";
 
 export default function LyricStudio() {
@@ -149,7 +149,7 @@ export default function LyricStudio() {
     : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
+    <div className="min-h-screen bg-gradient-to-b from-background to-background/95 relative">
       {/* Top bar */}
       <div className="sticky top-14 md:top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
@@ -189,12 +189,7 @@ export default function LyricStudio() {
         </div>
       </div>
 
-      <AdvisorPanel context={{
-        page: "lyric_studio",
-        title,
-        section_type: activeSection?.type,
-        section_text: (activeSection?.text || "").slice(0, 400)
-      }} />
+      <Advisor context={`Textové studio, sekce: ${activeSection?.type || '-'}, text: ${(activeSection?.text || '').slice(0, 100)}`} />
 
       {/* Body */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
