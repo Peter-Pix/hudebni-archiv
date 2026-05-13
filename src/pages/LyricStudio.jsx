@@ -1,0 +1,235 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
+import { ArrowLeft, Save, Loader2, PanelRightClose, PanelRightOpen, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { parseSections, sectionsToText, relabelSections } from "@/utils/sectionParser";
+import SectionList from "@/components/studio/SectionList";
+import SectionEditor from "@/components/studio/SectionEditor";
+import AIAssistantPanel from "@/components/studio/AIAssistantPanel";
+import { cn } from "@/lib/utils";
+
+export default function LyricStudio() {
+  const { trackId } = useParams();
+  const navigate = useNavigate();
+  const isNew = !trackId || trackId === "new";
+
+  const [track, setTrack] = useState(null);
+  const [title, setTitle] = useState("");
+  const [sections, setSections] = useState([{ type: "Sloka", label: "Sloka 1", text: "" }]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [loading, setLoading] = useState(!isNew);
+  const [saving, setSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState(null);
+  const [unsavedChanges, setUnsavedChanges] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(true);
+
+  // Load track
+  useEffect(() => {
+    if (isNew) {
+      setTitle("Nový text");
+      return;
+    }
+    (async () => {
+      const tracks = await base44.entities.Track.filter({ id: trackId });
+      if (tracks.length > 0) {
+        const t = tracks[0];
+        setTrack(t);
+        setTitle(t.title);
+        const parsed = parseSections(t.lyrics || "");
+        setSections(parsed);
+      }
+      setLoading(false);
+    })();
+  }, [trackId, isNew]);
+
+  const activeSection = sections[activeIndex] || sections[0];
+
+  function markChanged() {
+    setUnsavedChanges(true);
+  }
+
+  function updateSectionText(text) {
+    setSections(prev => {
+      const next = [...prev];
+      next[activeIndex] = { ...next[activeIndex], text };
+      return next;
+    });
+    markChanged();
+  }
+
+  function updateSectionType(newType) {
+    setSections(prev => {
+      const next = [...prev];
+      next[activeIndex] = { ...next[activeIndex], type: newType };
+      return relabelSections(next);
+    });
+    markChanged();
+  }
+
+  function addSection(type) {
+    setSections(prev => {
+      const next = [...prev, { type, label: type, text: "" }];
+      const relabeled = relabelSections(next);
+      setActiveIndex(relabeled.length - 1);
+      return relabeled;
+    });
+    markChanged();
+  }
+
+  function deleteSection(index) {
+    setSections(prev => {
+      const next = prev.filter((_, i) => i !== index);
+      const cleaned = next.length === 0 ? [{ type: "Sloka", label: "Sloka 1", text: "" }] : relabelSections(next);
+      setActiveIndex(Math.min(activeIndex, cleaned.length - 1));
+      return cleaned;
+    });
+    markChanged();
+  }
+
+  function reorderSections(from, to) {
+    setSections(prev => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      const relabeled = relabelSections(next);
+      // keep active section pointing at the moved item
+      if (activeIndex === from) setActiveIndex(to);
+      else if (from < activeIndex && to >= activeIndex) setActiveIndex(activeIndex - 1);
+      else if (from > activeIndex && to <= activeIndex) setActiveIndex(activeIndex + 1);
+      return relabeled;
+    });
+    markChanged();
+  }
+
+  function applyAllSections(newSections) {
+    setSections(newSections);
+    markChanged();
+  }
+
+  async function handleSave() {
+    if (!title.trim()) return;
+    setSaving(true);
+    const lyricsText = sectionsToText(sections);
+    try {
+      if (isNew) {
+        const created = await base44.entities.Track.create({
+          title: title.trim(),
+          lyrics: lyricsText,
+          release_type: "single"
+        });
+        setLastSaved(new Date());
+        setUnsavedChanges(false);
+        navigate(`/lyric-studio/${created.id}`, { replace: true });
+      } else {
+        await base44.entities.Track.update(track.id, {
+          title: title.trim(),
+          lyrics: lyricsText
+        });
+        setLastSaved(new Date());
+        setUnsavedChanges(false);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const savedAgo = lastSaved
+    ? `Uloženo ${lastSaved.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}`
+    : null;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
+      {/* Top bar */}
+      <div className="sticky top-14 md:top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-8">
+            <ArrowLeft className="w-4 h-4 mr-1.5" />
+            Zpět
+          </Button>
+
+          <div className="flex-1 min-w-0">
+            <Input
+              value={title}
+              onChange={(e) => { setTitle(e.target.value); markChanged(); }}
+              placeholder="Název skladby"
+              className="h-9 text-sm font-semibold bg-transparent border-transparent hover:border-border/40 focus:border-border/40 focus-visible:ring-0 px-2 -ml-2"
+            />
+            <p className="text-[10px] text-muted-foreground px-2 -mt-0.5">
+              {unsavedChanges
+                ? <span className="text-amber-400">● Neuložené změny</span>
+                : savedAgo
+                  ? <span className="text-emerald-400/80 flex items-center gap-1"><Check className="w-2.5 h-2.5" />{savedAgo}</span>
+                  : <span>Textové Studio</span>
+              }
+            </p>
+          </div>
+
+          <button
+            onClick={() => setAssistantOpen(v => !v)}
+            className="hidden md:flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 rounded-md hover:bg-muted/40"
+          >
+            {assistantOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+            <span className="hidden lg:inline">AI</span>
+          </button>
+
+          <Button size="sm" onClick={handleSave} disabled={saving || !title.trim()} className="h-8 text-xs">
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Save className="w-3.5 h-3.5 mr-1.5" />Uložit</>}
+          </Button>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        <div className={cn(
+          "grid gap-6",
+          assistantOpen
+            ? "grid-cols-1 md:grid-cols-[220px_1fr] lg:grid-cols-[220px_1fr_320px]"
+            : "grid-cols-1 md:grid-cols-[220px_1fr]"
+        )}>
+          {/* Left: section list */}
+          <div className="md:sticky md:top-32 md:self-start md:max-h-[calc(100vh-9rem)] md:overflow-y-auto md:pr-1">
+            <SectionList
+              sections={sections}
+              activeIndex={activeIndex}
+              onSelect={setActiveIndex}
+              onAdd={addSection}
+              onDelete={deleteSection}
+              onReorder={reorderSections}
+            />
+          </div>
+
+          {/* Center: editor */}
+          <div className="min-w-0">
+            <SectionEditor
+              section={activeSection}
+              onChange={updateSectionText}
+              onTypeChange={updateSectionType}
+            />
+          </div>
+
+          {/* Right: AI assistant */}
+          {assistantOpen && (
+            <div className="lg:sticky lg:top-32 lg:self-start lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+              <AIAssistantPanel
+                section={activeSection}
+                allSections={sections}
+                onApplySection={updateSectionText}
+                onApplyAll={applyAllSections}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

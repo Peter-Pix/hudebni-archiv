@@ -3,6 +3,7 @@ import { Copy, Check, Wand2, Loader2, ChevronDown, GitCompare, X } from "lucide-
 import MoodAnalysis from "./MoodAnalysis";
 import { base44 } from "@/api/base44Client";
 import { parseLyricsSections, countWordsAndBars, diffLyrics } from "@/lib/lyricsFormatter";
+import { countSyllables } from "@/lib/agents/textAgents";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -60,9 +61,19 @@ function SectionBlock({ section, spellErrors }) {
         </div>
       )}
       <div className="text-sm text-foreground/80 leading-7 whitespace-pre-wrap">
-        {section.lines.map((line, i) => (
-          <div key={i}>{renderLine(line, i)}</div>
-        ))}
+        {section.lines.map((line, i) => {
+          const syll = countSyllables(line);
+          return (
+            <div key={i} className="group/line flex items-center gap-2">
+              <span className="flex-1 min-w-0">{renderLine(line, i)}</span>
+              {syll > 0 && (
+                <span className="shrink-0 text-[9px] font-mono text-muted-foreground/30 group-hover/line:text-muted-foreground/70 transition-colors tabular-nums">
+                  {syll}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

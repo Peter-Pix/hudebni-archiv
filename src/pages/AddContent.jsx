@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -87,7 +87,13 @@ export default function AddContent() {
         Zpět
       </button>
 
-      <h1 className="text-2xl font-bold tracking-tight mb-6">Nový obsah</h1>
+      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+        <h1 className="text-2xl font-bold tracking-tight">Nový obsah</h1>
+        <Button variant="outline" size="sm" onClick={() => navigate('/lyric-studio')} className="gap-1.5">
+          <PenLine className="w-3.5 h-3.5" />
+          Začít v Textovém Studiu
+        </Button>
+      </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-6 bg-muted/50">

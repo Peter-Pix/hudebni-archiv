@@ -3,7 +3,7 @@ import WaveformPlayer from "@/components/WaveformPlayer";
 import TrackNotes from "@/components/track/TrackNotes";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic, Megaphone } from "lucide-react";
+import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic, Megaphone, PenLine } from "lucide-react";
 import TrackPromoModal from "@/components/ai/TrackPromoModal";
 import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
@@ -85,6 +85,10 @@ export default function TrackDetail() {
 
       {/* Actions — top */}
       <div className="flex items-center gap-2 flex-wrap mb-6">
+        <Button size="sm" onClick={() => navigate(`/lyric-studio/${track.id}`)} className="gap-1.5">
+          <PenLine className="w-3.5 h-3.5" />
+          Textové Studio
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setShowPromo(true)}>
           <Megaphone className="w-3.5 h-3.5 mr-2" />
           Promo

@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { Disc3, Settings, Plus, LayoutDashboard, Clock, ListMusic, BookOpen } from "lucide-react";
+import { Disc3, Settings, Plus, LayoutDashboard, Clock, ListMusic, BookOpen, PenLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 import GlobalPlayer from "@/components/player/GlobalPlayer";
 import { usePlayerSpacer } from "@/components/player/usePlayerSpacer";
@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { path: "/", label: "Diskografie", icon: LayoutDashboard },
   { path: "/timeline", label: "Časová osa", icon: Clock },
   { path: "/playlists", label: "Playlisty", icon: ListMusic },
+  { path: "/lyric-studio", label: "Textové Studio", icon: PenLine },
   { path: "/docs", label: "Dokumentace", icon: BookOpen },
   { path: "/settings", label: "Nastavení", icon: Settings },
 ];
