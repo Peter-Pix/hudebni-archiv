@@ -1,7 +1,7 @@
 const DEFAULT_CONFIG = {
   provider: "ollama",
   ollamaApiKey: "c1da7756dac84ffe8cec1ea02486a407.QL0nNODUrOIa2yEW_DXJP2HN",
-  ollamaModel: "llama3.2",
+  ollamaModel: "gpt-oss:120b",
   ollamaBaseUrl: "https://ollama.com/api/chat",
   geminiApiKey: "",
   geminiModel: "gemini-1.5-flash",
@@ -35,17 +35,16 @@ export async function aiChat(systemPrompt, userMessage) {
 
   try {
     if (config.provider === "ollama") {
-      const res = await fetchWithTimeout(config.ollamaBaseUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${config.ollamaApiKey}` },
-        body: JSON.stringify({
-          model: config.ollamaModel,
-          stream: false,
-          messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userMessage }]
-        })
+      const { base44 } = await import("@/api/base44Client");
+      const res = await base44.functions.invoke("ollamaProxy", {
+        apiKey: config.ollamaApiKey,
+        model: config.ollamaModel,
+        baseUrl: config.ollamaBaseUrl,
+        systemPrompt,
+        userMessage
       });
-      const data = await res.json();
-      return data.message?.content || "";
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data?.content || "";
     }
 
     if (config.provider === "gemini") {
