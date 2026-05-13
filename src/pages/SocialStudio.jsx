@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PostGeneratorTab from "@/components/social/PostGeneratorTab";
 import CampaignsTab from "@/components/social/CampaignsTab";
 import ContentBankTab from "@/components/social/ContentBankTab";
-import AdvisorPanel from "@/components/AdvisorPanel";
+import AdvisorPanel from "@/components/AdvisorPanel.jsx";
 
 export default function SocialStudio() {
   const [searchParams] = useSearchParams();
