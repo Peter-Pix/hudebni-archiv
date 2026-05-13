@@ -8,6 +8,7 @@ import { parseSections, sectionsToText, relabelSections } from "@/utils/sectionP
 import SectionList from "@/components/studio/SectionList";
 import SectionEditor from "@/components/studio/SectionEditor";
 import AIAssistantPanel from "@/components/studio/AIAssistantPanel";
+import AdvisorPanel from "@/components/AdvisorPanel";
 import { cn } from "@/lib/utils";
 
 export default function LyricStudio() {
@@ -187,6 +188,13 @@ export default function LyricStudio() {
           </Button>
         </div>
       </div>
+
+      <AdvisorPanel context={{
+        page: "lyric_studio",
+        title,
+        section_type: activeSection?.type,
+        section_text: (activeSection?.text || "").slice(0, 400)
+      }} />
 
       {/* Body */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">

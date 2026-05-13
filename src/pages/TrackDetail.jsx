@@ -7,6 +7,9 @@ import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loade
 import TrackPromoModal from "@/components/ai/TrackPromoModal";
 import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import TrackSocialSection from "@/components/social/TrackSocialSection";
+import TrackStatusBadge from "@/components/TrackStatusBadge";
+import LyricsRatingPanel from "@/components/LyricsRatingPanel";
+import AdvisorPanel from "@/components/AdvisorPanel";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
@@ -141,7 +144,11 @@ export default function TrackDetail() {
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
             {track.release_type === 'album_track' ? 'Album Track' : 'Singl'}
           </p>
-          <h1 className="text-3xl font-bold tracking-tight mb-4">{track.title}</h1>
+          <h1 className="text-3xl font-bold tracking-tight mb-2">{track.title}</h1>
+          <div className="flex items-center gap-2 mb-4 flex-wrap">
+            <TrackStatusBadge status={track.track_status || "idea"} kind="track" />
+            <TrackStatusBadge status={track.lyrics_status || "draft"} kind="lyrics" />
+          </div>
           
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <StatBadge icon={Activity} label="BPM" value={formatBpm(track.bpm)} />
@@ -176,6 +183,28 @@ export default function TrackDetail() {
       {track.lyrics && (
         <LyricsViewer track={track} />
       )}
+
+      {/* Lyrics rating */}
+      {track.lyrics && (
+        <div className="mb-6">
+          <LyricsRatingPanel track={track} onUpdated={async () => {
+            const tracks = await base44.entities.Track.filter({ id: track.id });
+            if (tracks.length > 0) setTrack(tracks[0]);
+          }} />
+        </div>
+      )}
+
+      <AdvisorPanel context={{
+        page: "track",
+        title: track.title,
+        lyrics_status: track.lyrics_status,
+        track_status: track.track_status,
+        score: track.lyrics_score,
+        has_audio: !!track.audio_file,
+        bpm: track.bpm,
+        genre: track.genre
+      }} />
+      
 
       {/* Social content */}
       <TrackSocialSection trackId={track.id} />

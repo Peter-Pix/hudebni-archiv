@@ -12,19 +12,18 @@ import TrackDetail from './pages/TrackDetail';
 import AlbumDetail from './pages/AlbumDetail';
 import AddAlbumTrack from './pages/AddAlbumTrack';
 import EditTrack from './pages/EditTrack';
-import Settings from './pages/Settings';
-import Timeline from './pages/Timeline';
+import Settings from './pages/Settings.jsx';
 import Playlists from './pages/Playlists';
 import PlaylistDetail from './pages/PlaylistDetail';
 import Documentation from './pages/Documentation';
 import EditAlbum from './pages/EditAlbum';
 import LyricStudio from './pages/LyricStudio';
 import SocialStudio from './pages/SocialStudio';
+import Manager from './pages/Manager';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
-  // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
       <div className="fixed inset-0 flex items-center justify-center">
@@ -33,18 +32,15 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Handle authentication errors
   if (authError) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
       navigateToLogin();
       return null;
     }
   }
 
-  // Render the main app
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -54,24 +50,22 @@ const AuthenticatedApp = () => {
         <Route path="/track/:id/edit" element={<EditTrack />} />
         <Route path="/album/:id" element={<AlbumDetail />} />
         <Route path="/album/:albumId/add-track" element={<AddAlbumTrack />} />
+        <Route path="/album/:id/edit" element={<EditAlbum />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/timeline" element={<Timeline />} />
         <Route path="/playlists" element={<Playlists />} />
         <Route path="/playlist/:id" element={<PlaylistDetail />} />
         <Route path="/docs" element={<Documentation />} />
-        <Route path="/album/:id/edit" element={<EditAlbum />} />
         <Route path="/lyric-studio/:trackId" element={<LyricStudio />} />
         <Route path="/lyric-studio" element={<LyricStudio />} />
         <Route path="/social-studio" element={<SocialStudio />} />
+        <Route path="/manager" element={<Manager />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>
   );
 };
 
-
 function App() {
-
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>

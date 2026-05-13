@@ -13,6 +13,7 @@ import LyricsEditor from "@/components/lyrics/LyricsEditor";
 import { formatLyrics } from "@/lib/lyricsFormatter";
 import { GENRE_OPTIONS, KEY_OPTIONS, formatDuration } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { LYRICS_STATUS, TRACK_STATUS } from "@/lib/statusConfig";
 
 export default function EditTrack() {
   const { id } = useParams();
@@ -29,6 +30,8 @@ export default function EditTrack() {
   const [lyricsV2, setLyricsV2] = useState("");
   const [lyricsV3, setLyricsV3] = useState("");
   const [coverImage, setCoverImage] = useState("");
+  const [trackStatus, setTrackStatus] = useState("idea");
+  const [lyricsStatus, setLyricsStatus] = useState("draft");
 
   useEffect(() => {
     async function load() {
@@ -44,6 +47,8 @@ export default function EditTrack() {
         setLyricsV2(t.lyrics_v2 || "");
         setLyricsV3(t.lyrics_v3 || "");
         setCoverImage(t.cover_image || "");
+        setTrackStatus(t.track_status || "idea");
+        setLyricsStatus(t.lyrics_status || "draft");
       }
       setLoading(false);
     }
@@ -62,6 +67,8 @@ export default function EditTrack() {
       lyrics_v2: lyricsV2 ? formatLyrics(lyricsV2) : null,
       lyrics_v3: lyricsV3 ? formatLyrics(lyricsV3) : null,
       cover_image: coverImage || null,
+      track_status: trackStatus,
+      lyrics_status: lyricsStatus,
     });
     navigate(`/track/${id}`);
   }
@@ -139,6 +146,27 @@ export default function EditTrack() {
                 {g}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label className="text-xs text-muted-foreground">Stav výroby</Label>
+            <Select value={trackStatus} onValueChange={setTrackStatus}>
+              <SelectTrigger className="mt-1.5 bg-card/30 border-border/50"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(TRACK_STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">Stav textu</Label>
+            <Select value={lyricsStatus} onValueChange={setLyricsStatus}>
+              <SelectTrigger className="mt-1.5 bg-card/30 border-border/50"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(LYRICS_STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

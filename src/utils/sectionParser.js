@@ -29,7 +29,15 @@ export function getSectionColor(type) {
 }
 
 export function parseSections(lyricsText) {
-  if (!lyricsText) return [{ type: "Sloka", label: "Sloka 1", text: "" }];
+  if (!lyricsText || typeof lyricsText !== "string" || !lyricsText.trim()) {
+    return [{ type: "Sloka", label: "Sloka 1", text: "" }];
+  }
+
+  // If there are no section markers at all, treat the whole text as a single Sloka
+  const hasMarkers = /^\s*(\[.+?\]|##\s*.+)\s*$/m.test(lyricsText);
+  if (!hasMarkers) {
+    return [{ type: "Sloka", label: "Sloka 1", text: lyricsText.trim() }];
+  }
 
   const lines = lyricsText.split("\n");
   const sections = [];

@@ -66,6 +66,39 @@
       "title": "Hodnocen\u00ed (1-10)",
       "minimum": 1,
       "maximum": 10
+    },
+    "lyrics_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "in_progress",
+        "needs_work",
+        "good",
+        "done"
+      ],
+      "default": "draft",
+      "title": "Lyrics Status"
+    },
+    "lyrics_score": {
+      "type": "number",
+      "title": "Lyrics Score (0-100)"
+    },
+    "lyrics_notes": {
+      "type": "string",
+      "title": "Lyrics AI Notes (JSON)"
+    },
+    "track_status": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "in_progress",
+        "recording",
+        "mixing",
+        "done",
+        "released"
+      ],
+      "default": "idea",
+      "title": "Track Status"
     }
   },
   "required": [

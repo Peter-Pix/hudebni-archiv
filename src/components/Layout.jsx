@@ -1,22 +1,21 @@
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { Disc3, Settings, Plus, LayoutDashboard, Clock, ListMusic, BookOpen, PenLine, Megaphone } from "lucide-react";
+import { Disc3, Settings, Plus, LayoutDashboard, ListMusic, BookOpen, PenLine, Megaphone, Headphones } from "lucide-react";
 import { cn } from "@/lib/utils";
 import GlobalPlayer from "@/components/player/GlobalPlayer";
 import { usePlayerSpacer } from "@/components/player/usePlayerSpacer";
 
 const NAV_ITEMS = [
-  { path: "/", label: "Diskografie", icon: LayoutDashboard },
-  { path: "/timeline", label: "Časová osa", icon: Clock },
+  { path: "/", label: "Katalog", icon: LayoutDashboard },
   { path: "/playlists", label: "Playlisty", icon: ListMusic },
   { path: "/lyric-studio", label: "Textové Studio", icon: PenLine },
   { path: "/social-studio", label: "Social Studio", icon: Megaphone },
   { path: "/docs", label: "Dokumentace", icon: BookOpen },
-  { path: "/settings", label: "Nastavení", icon: Settings },
 ];
 
 export default function Layout() {
   const location = useLocation();
   const playerSpacer = usePlayerSpacer();
+  const isManager = location.pathname === "/manager";
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -41,20 +40,50 @@ export default function Layout() {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-200",
+                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-200 relative",
                   isActive
                     ? "bg-primary/10 text-primary font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
+                {isActive && <span className="absolute left-0 top-2 bottom-2 w-0.5 bg-primary rounded-r" />}
                 <Icon className="w-4 h-4" />
                 {item.label}
               </Link>
             );
           })}
+
+          {/* Billy — distinct */}
+          <Link
+            to="/manager"
+            className={cn(
+              "mt-4 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all border",
+              isManager
+                ? "bg-foreground text-background border-foreground font-medium"
+                : "bg-card/60 border-border text-foreground hover:bg-card"
+            )}
+          >
+            <Headphones className="w-4 h-4" />
+            Billy
+            <span className={cn("ml-auto text-[9px] uppercase tracking-wider", isManager ? "opacity-70" : "text-muted-foreground")}>
+              Manager
+            </span>
+          </Link>
         </nav>
 
-        <div className="mt-auto pt-4 border-t border-border/50">
+        <div className="mt-auto pt-4 border-t border-border/50 space-y-2">
+          <Link
+            to="/settings"
+            className={cn(
+              "flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors",
+              location.pathname === "/settings"
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            Nastavení
+          </Link>
           <Link
             to="/add"
             className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
@@ -72,6 +101,9 @@ export default function Layout() {
           <span className="font-semibold text-sm">Hudební Archiv</span>
         </Link>
         <div className="flex items-center gap-2">
+          <Link to="/manager" className="w-8 h-8 rounded-lg bg-foreground text-background flex items-center justify-center">
+            <Headphones className="w-4 h-4" />
+          </Link>
           <Link to="/add" className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Plus className="w-4 h-4 text-primary-foreground" />
           </Link>
@@ -79,8 +111,8 @@ export default function Layout() {
       </div>
 
       {/* Mobile bottom nav */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-sidebar/95 backdrop-blur-xl border-t border-border/50 flex items-center justify-around px-4 z-20">
-        {NAV_ITEMS.map(item => {
+      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-sidebar/95 backdrop-blur-xl border-t border-border/50 flex items-center justify-around px-2 z-20">
+        {NAV_ITEMS.slice(0, 4).map(item => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
           return (
@@ -88,7 +120,7 @@ export default function Layout() {
               key={item.path}
               to={item.path}
               className={cn(
-                "flex flex-col items-center gap-1 text-xs transition-colors",
+                "flex flex-col items-center gap-1 text-[10px] transition-colors",
                 isActive ? "text-primary" : "text-muted-foreground"
               )}
             >
@@ -97,17 +129,27 @@ export default function Layout() {
             </Link>
           );
         })}
+        <Link
+          to="/manager"
+          className={cn(
+            "flex flex-col items-center gap-1 text-[10px]",
+            isManager ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <Headphones className="w-5 h-5" />
+          Billy
+        </Link>
       </div>
 
       {/* Main content */}
       <main className="flex-1 md:ml-64 min-h-screen">
-        <div className={cn("pt-14 md:pt-0 pb-20 md:pb-0", playerSpacer)}>
+        <div className={cn("pt-14 md:pt-0 pb-20 md:pb-0", isManager ? "" : playerSpacer)}>
           <Outlet />
         </div>
       </main>
 
       {/* Global persistent player */}
-      <GlobalPlayer />
+      {!isManager && <GlobalPlayer />}
     </div>
   );
 }

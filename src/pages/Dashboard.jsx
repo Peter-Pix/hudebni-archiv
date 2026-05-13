@@ -4,6 +4,8 @@ import { base44 } from "@/api/base44Client";
 import { Plus, Search, Disc3 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import StatsPanel from "@/components/dashboard/StatsPanel";
+import QuickStats from "@/components/dashboard/QuickStats";
+import NeedsWorkRow from "@/components/dashboard/NeedsWorkRow";
 import TrackCard from "@/components/dashboard/TrackCard";
 import AlbumCard from "@/components/dashboard/AlbumCard";
 
@@ -88,8 +90,14 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      {/* Stats */}
-      <StatsPanel tracks={tracks} showAdvanced={showAdvanced} />
+      {/* Quick stats (4 cards) */}
+      <QuickStats tracks={tracks} />
+
+      {/* Needs work */}
+      <NeedsWorkRow tracks={tracks} />
+
+      {/* Advanced stats (toggled in settings) */}
+      {showAdvanced && <StatsPanel tracks={tracks} showAdvanced={showAdvanced} />}
 
       {/* Search */}
       <div className="relative">

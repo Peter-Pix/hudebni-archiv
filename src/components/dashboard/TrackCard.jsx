@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TrackRating from "@/components/TrackRating";
+import TrackStatusBadge from "@/components/TrackStatusBadge";
+import { getScoreColor } from "@/lib/statusConfig";
 import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2, Plus } from "lucide-react";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -84,9 +86,21 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
         </p>
       </Link>
 
+      {/* Status badge */}
+      <div className="hidden sm:block flex-shrink-0">
+        <TrackStatusBadge status={track.track_status || "idea"} kind="track" />
+      </div>
+
+      {/* Score pill */}
+      {track.lyrics_score != null && (
+        <div className={cn("hidden sm:flex items-center justify-center w-9 h-6 rounded-md border text-[10px] font-bold tabular-nums flex-shrink-0", getScoreColor(track.lyrics_score))}>
+          {track.lyrics_score}
+        </div>
+      )}
+
       {/* Genre tags */}
-      <div className="hidden sm:flex gap-1.5 flex-shrink-0">
-        {(track.genre || []).slice(0, 2).map(g => (
+      <div className="hidden lg:flex gap-1.5 flex-shrink-0">
+        {(track.genre || []).slice(0, 1).map(g => (
           <span key={g} className={cn("text-[10px] px-2 py-0.5 rounded-full", getGenreColor(g))}>
             {g}
           </span>
