@@ -33,8 +33,10 @@ const GEMINI_MODELS = [
 ];
 
 const BASE44_MODELS = [
-  { id: "claude-sonnet-4-20250514", label: "Claude Sonnet 4 — výborná čeština ⭐" },
-  { id: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5 — rychlý" },
+  { id: "claude_sonnet_4_6", label: "Claude Sonnet 4.6 — nejlepší čeština ⭐" },
+  { id: "claude_opus_4_6", label: "Claude Opus 4.6 — nejvýkonnější" },
+  { id: "claude_haiku_4_5_20251001", label: "Claude Haiku 4.5 — nejrychlejší" },
+  { id: "automatic", label: "Automatic — Base44 vybere sám" },
 ];
 
 export default function Settings() {

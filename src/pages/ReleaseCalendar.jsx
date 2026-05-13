@@ -1,0 +1,180 @@
+import { useState, useEffect, useMemo } from "react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import MonthGrid from "@/components/calendar/MonthGrid";
+import UnscheduledSidebar from "@/components/calendar/UnscheduledSidebar";
+import PillDetailPopup from "@/components/calendar/PillDetailPopup";
+import { CZECH_MONTHS } from "@/lib/calendarUtils";
+
+export default function ReleaseCalendar() {
+  const today = new Date();
+  const [year, setYear] = useState(today.getFullYear());
+  const [month, setMonth] = useState(today.getMonth());
+  const [tracks, setTracks] = useState([]);
+  const [albums, setAlbums] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState(null);
+  const [selected, setSelected] = useState(null);
+
+  async function loadData() {
+    const [tr, al] = await Promise.all([
+      base44.entities.Track.list(),
+      base44.entities.Album.list()
+    ]);
+    setTracks(tr);
+    setAlbums(al);
+    setLoading(false);
+  }
+
+  useEffect(() => { loadData(); }, []);
+
+  const albumMap = useMemo(() => {
+    const m = {};
+    albums.forEach(a => { m[a.id] = a; });
+    return m;
+  }, [albums]);
+
+  // Build calendar items (with effective release_date)
+  const allItems = useMemo(() => {
+    const trackItems = tracks.map(t => {
+      const effective = t.release_date || (t.album_id ? albumMap[t.album_id]?.release_date : null);
+      return {
+        type: "track",
+        title: t.title,
+        data: { ...t, release_date: effective, _own_date: t.release_date }
+      };
+    });
+    const albumItems = albums.map(a => ({
+      type: "album",
+      title: a.title,
+      data: a
+    }));
+    return [...albumItems, ...trackItems];
+  }, [tracks, albums, albumMap]);
+
+  const scheduled = allItems.filter(it => it.data.release_date);
+  const unscheduled = allItems.filter(it => !it.data.release_date);
+
+  function showToast(text) {
+    setToast(text);
+    setTimeout(() => setToast(null), 2000);
+  }
+
+  function handleDragStart(e, item) {
+    e.dataTransfer.setData("text/plain", JSON.stringify({ type: item.type, id: item.data.id }));
+    e.dataTransfer.effectAllowed = "move";
+  }
+
+  async function handleDrop(e, iso) {
+    e.preventDefault();
+    try {
+      const payload = JSON.parse(e.dataTransfer.getData("text/plain"));
+      if (payload.type === "track") {
+        await base44.entities.Track.update(payload.id, { release_date: iso });
+      } else {
+        await base44.entities.Album.update(payload.id, { release_date: iso });
+      }
+      await loadData();
+      showToast("Uloženo");
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function goPrev() {
+    if (month === 0) { setYear(y => y - 1); setMonth(11); }
+    else setMonth(m => m - 1);
+  }
+  function goNext() {
+    if (month === 11) { setYear(y => y + 1); setMonth(0); }
+    else setMonth(m => m + 1);
+  }
+  function goToday() {
+    setYear(today.getFullYear());
+    setMonth(today.getMonth());
+  }
+
+  return (
+    <div className="px-4 sm:px-6 py-8">
+      <div className="flex items-center gap-3 mb-6">
+        <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center">
+          <CalendarIcon className="w-5 h-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Kalendář vydání</h1>
+          <p className="text-xs text-muted-foreground">Plánování releases — přetáhni track nebo album na den</p>
+        </div>
+      </div>
+
+      {/* Top bar */}
+      <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon" onClick={goPrev} className="h-8 w-8">
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+          <h2 className="text-lg font-semibold min-w-[180px] text-center">
+            {CZECH_MONTHS[month]} {year}
+          </h2>
+          <Button variant="outline" size="icon" onClick={goNext} className="h-8 w-8">
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={goToday} className="ml-2">
+            Dnes
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-3 text-[10px] text-muted-foreground uppercase tracking-wider">
+          <LegendDot className="bg-rose-500/30" label="Album" />
+          <LegendDot className="bg-teal-500/30" label="Released" />
+          <LegendDot className="bg-amber-500/30" label="Planned" />
+          <LegendDot className="bg-muted/60" label="In progress" />
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4">
+          <MonthGrid
+            year={year}
+            month={month}
+            items={scheduled}
+            onDragStart={handleDragStart}
+            onDrop={handleDrop}
+            onPillClick={setSelected}
+          />
+
+          <aside className="bg-card/30 border border-border/40 rounded-xl p-4 h-fit">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+              Nenaplánováno ({unscheduled.length})
+            </h3>
+            <UnscheduledSidebar items={unscheduled} onDragStart={handleDragStart} />
+          </aside>
+        </div>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-foreground text-background px-4 py-2 rounded-lg text-sm shadow-lg flex items-center gap-2 z-50">
+          <Check className="w-4 h-4" />
+          {toast}
+        </div>
+      )}
+
+      {selected && (
+        <PillDetailPopup item={selected} albumMap={albumMap} onClose={() => setSelected(null)} />
+      )}
+    </div>
+  );
+}
+
+function LegendDot({ className, label }) {
+  return (
+    <span className="flex items-center gap-1">
+      <span className={`w-2.5 h-2.5 rounded-sm ${className}`} />
+      {label}
+    </span>
+  );
+}

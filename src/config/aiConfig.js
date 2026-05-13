@@ -5,7 +5,7 @@ const DEFAULT_CONFIG = {
   ollamaBaseUrl: "https://ollama.com/api/chat",
   geminiApiKey: "",
   geminiModel: "gemini-2.0-flash",
-  base44Model: "claude-sonnet-4-20250514",
+  base44Model: "claude_sonnet_4_6",
 };
 
 export function getAIConfig() {
@@ -65,7 +65,7 @@ export async function aiChat(systemPrompt, userMessage) {
       const { base44 } = await import("@/api/base44Client");
       const result = await base44.integrations.Core.InvokeLLM({
         prompt: `${systemPrompt}\n\n---\n\n${userMessage}`,
-        model: config.base44Model || "claude-sonnet-4-20250514"
+        model: config.base44Model || "claude_sonnet_4_6"
       });
       return typeof result === "string" ? result : (result?.text || "");
     }

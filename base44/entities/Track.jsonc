@@ -99,6 +99,11 @@
       ],
       "default": "idea",
       "title": "Track Status"
+    },
+    "release_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Datum vyd\u00e1n\u00ed"
     }
   },
   "required": [

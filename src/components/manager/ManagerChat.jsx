@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Send, Loader2, Headphones, History, X } from "lucide-react";
 import { aiChat } from "@/config/aiConfig";
-import { BILLY_SYSTEM, buildCatalogContext } from "@/lib/billyContext";
+import { BILLY_SYSTEM, buildCatalogContext, enrichMessageWithContext } from "@/lib/billyContext";
 import { cn } from "@/lib/utils";
 import { saveConversation, getConversation, runArchiveSweep } from "@/lib/chatHistory";
 import ChatHistorySidebar from "@/components/chat/ChatHistorySidebar";
@@ -29,18 +29,20 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
   }, [messages]);
 
   function buildSystem() {
-    return `${BILLY_SYSTEM}\n\nKontextová data katalogu (aktualizovaná):\n${buildCatalogContext(tracks, albums)}`;
+    return BILLY_SYSTEM.replace("{{CATALOG_CONTEXT}}", buildCatalogContext(tracks, albums));
   }
 
   async function sendMessage(text) {
     const userText = text.trim();
     if (!userText || loading) return;
+    const enriched = enrichMessageWithContext(userText, tracks, albums);
     const next = [...messages, { role: "user", text: userText }];
     setMessages(next);
     setInput("");
     setLoading(true);
 
-    const history = next.map(m => `${m.role === "user" ? "Umělec" : "Billy"}: ${m.text}`).join("\n\n");
+    const historyMessages = [...next.slice(0, -1), { role: "user", text: enriched }];
+    const history = historyMessages.map(m => `${m.role === "user" ? "Umělec" : "Billy"}: ${m.text}`).join("\n\n");
     try {
       const res = await aiChat(buildSystem(), history);
       setMessages([...next, { role: "billy", text: res || "..." }]);

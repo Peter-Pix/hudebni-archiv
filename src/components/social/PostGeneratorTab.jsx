@@ -8,6 +8,7 @@ import PostSettings from "./PostSettings";
 import PostPreviewCard from "./PostPreviewCard";
 import VideoConceptCard from "./VideoConceptCard";
 import { generateCaption, generateVideoConcept } from "@/lib/agents/socialAgents";
+import VisualGenerator from "./VisualGenerator";
 
 export default function PostGeneratorTab({ preselectTrackId }) {
   const [source, setSource] = useState({ type: "track", refId: null, title: "", lyrics: "" });
@@ -107,6 +108,13 @@ export default function PostGeneratorTab({ preselectTrackId }) {
             />
             {showVideo && <VideoConceptCard concept={videoConcept} />}
           </div>
+
+          <VisualGenerator
+            hook={hook}
+            trackTitle={source.title || "Skladba"}
+            mood={mood}
+            postType={postType}
+          />
 
           <div className="flex gap-2">
             <Button onClick={saveDraft} disabled={saved} className="gap-1.5">
