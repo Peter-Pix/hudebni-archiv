@@ -9,6 +9,7 @@ import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import TrackSocialSection from "@/components/social/TrackSocialSection";
 import TrackStatusBadge from "@/components/TrackStatusBadge";
 import LyricsRatingPanel from "@/components/LyricsRatingPanel";
+import TrackAITool from "@/components/track/TrackAITool";
 import Advisor from "@/components/Advisor.jsx";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { recordRecent } from "@/lib/recentTracks.js";
@@ -195,6 +196,14 @@ export default function TrackDetail() {
           }} />
         </div>
       )}
+
+      {/* AI mini-tool */}
+      <div className="mb-6">
+        <TrackAITool track={track} onUpdated={async () => {
+          const tracks = await base44.entities.Track.filter({ id: track.id });
+          if (tracks.length > 0) setTrack(tracks[0]);
+        }} />
+      </div>
 
       <Advisor context={`Skladba: "${track.title}", stav textu: ${track.lyrics_status || 'draft'}, skóre: ${track.lyrics_score ?? 'neohodnoceno'}`} />
       
