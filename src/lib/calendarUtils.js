@@ -46,3 +46,9 @@ export const CZECH_MONTHS = [
 ];
 
 export const CZECH_WEEKDAYS = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
+
+export function formatDateShort(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  return `${d.getDate()}.${d.getMonth() + 1}.`;
+}

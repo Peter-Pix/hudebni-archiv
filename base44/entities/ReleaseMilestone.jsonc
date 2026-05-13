@@ -1,0 +1,61 @@
+{
+  "name": "ReleaseMilestone",
+  "type": "object",
+  "properties": {
+    "campaign_id": {
+      "type": "string",
+      "title": "Campaign ID"
+    },
+    "title": {
+      "type": "string",
+      "title": "Title"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "release",
+        "pr",
+        "ads",
+        "press",
+        "playlist",
+        "interview",
+        "production",
+        "other"
+      ],
+      "default": "release",
+      "title": "Category"
+    },
+    "scheduled_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Scheduled Date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "todo",
+        "in_progress",
+        "done",
+        "skipped"
+      ],
+      "default": "todo",
+      "title": "Status"
+    },
+    "budget": {
+      "type": "number",
+      "title": "Budget"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "title",
+    "scheduled_date"
+  ]
+}

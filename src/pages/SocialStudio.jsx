@@ -1,16 +1,21 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Megaphone } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PostGeneratorTab from "@/components/social/PostGeneratorTab";
 import CampaignsTab from "@/components/social/CampaignsTab";
 import ContentBankTab from "@/components/social/ContentBankTab";
+import ReleasePlannerWizard from "@/components/planner/ReleasePlannerWizard";
 import Advisor from "@/components/Advisor.jsx";
 
 export default function SocialStudio() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const preselectTrackId = searchParams.get("track");
-  const [tab, setTab] = useState("generator");
+  const preselectReleaseDate = searchParams.get("release_date") || "";
+  const preselectAlbumId = searchParams.get("album_id") || "";
+  const initialTab = searchParams.get("tab") || "generator";
+  const [tab, setTab] = useState(initialTab);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 relative">
@@ -27,12 +32,21 @@ export default function SocialStudio() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-6 bg-muted/50">
           <TabsTrigger value="generator">Generátor postů</TabsTrigger>
+          <TabsTrigger value="planner">Plánovač vydání</TabsTrigger>
           <TabsTrigger value="campaigns">Kampaně</TabsTrigger>
           <TabsTrigger value="bank">Content Bank</TabsTrigger>
         </TabsList>
 
         <TabsContent value="generator">
           <PostGeneratorTab preselectTrackId={preselectTrackId} />
+        </TabsContent>
+
+        <TabsContent value="planner">
+          <ReleasePlannerWizard
+            defaultReleaseDate={preselectReleaseDate}
+            defaultAlbumId={preselectAlbumId}
+            onSavedRedirect={() => navigate("/calendar")}
+          />
         </TabsContent>
 
         <TabsContent value="campaigns">

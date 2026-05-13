@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import MonthGrid from "@/components/calendar/MonthGrid";
@@ -101,10 +102,17 @@ export default function ReleaseCalendar() {
         <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center">
           <CalendarIcon className="w-5 h-5 text-primary" />
         </div>
-        <div>
+        <div className="flex-1">
           <h1 className="text-2xl font-bold tracking-tight">Kalendář vydání</h1>
           <p className="text-xs text-muted-foreground">Plánování releases — přetáhni track nebo album na den</p>
         </div>
+        <Link
+          to="/social-studio?tab=planner"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          Naplánovat s AI
+        </Link>
       </div>
 
       {/* Top bar */}
