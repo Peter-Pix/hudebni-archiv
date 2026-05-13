@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Headphones, Loader2 } from "lucide-react";
-import ManagerChat from "@/components/manager/ManagerChat.jsx";
+import ManagerChat from "@/components/manager/ManagerChat";
 import CatalogPanel from "@/components/manager/CatalogPanel";
 
 export default function Manager() {

@@ -9,7 +9,7 @@ import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import TrackSocialSection from "@/components/social/TrackSocialSection";
 import TrackStatusBadge from "@/components/TrackStatusBadge";
 import LyricsRatingPanel from "@/components/LyricsRatingPanel";
-import AdvisorPanel from "@/components/AdvisorPanel.jsx";
+import AdvisorPanel from "@/components/AdvisorPanel";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";

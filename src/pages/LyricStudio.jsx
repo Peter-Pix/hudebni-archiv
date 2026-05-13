@@ -8,7 +8,7 @@ import { parseSections, sectionsToText, relabelSections } from "@/utils/sectionP
 import SectionList from "@/components/studio/SectionList";
 import SectionEditor from "@/components/studio/SectionEditor";
 import AIAssistantPanel from "@/components/studio/AIAssistantPanel";
-import AdvisorPanel from "@/components/AdvisorPanel.jsx";
+import AdvisorPanel from "@/components/AdvisorPanel";
 import { cn } from "@/lib/utils";
 
 export default function LyricStudio() {
