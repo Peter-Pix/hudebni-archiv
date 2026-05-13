@@ -151,7 +151,7 @@ export default function Layout() {
 
       {/* Main content */}
       <main className="flex-1 md:ml-64 min-h-screen relative">
-        <div className={cn("pt-14 md:pt-0 pb-20 md:pb-0", isManager ? "" : playerSpacer)}>
+        <div className={cn("pt-14 md:pt-12 pb-20 md:pb-0", isManager ? "" : playerSpacer)}>
           <Outlet />
         </div>
       </main>
