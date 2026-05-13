@@ -19,6 +19,7 @@ import PlaylistDetail from './pages/PlaylistDetail';
 import Documentation from './pages/Documentation';
 import EditAlbum from './pages/EditAlbum';
 import LyricStudio from './pages/LyricStudio';
+import SocialStudio from './pages/SocialStudio';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -61,6 +62,7 @@ const AuthenticatedApp = () => {
         <Route path="/album/:id/edit" element={<EditAlbum />} />
         <Route path="/lyric-studio/:trackId" element={<LyricStudio />} />
         <Route path="/lyric-studio" element={<LyricStudio />} />
+        <Route path="/social-studio" element={<SocialStudio />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>

@@ -1,0 +1,136 @@
+import { useState } from "react";
+import { Sparkles, Loader2, Save, RefreshCw, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import SourceSelector from "./SourceSelector";
+import HookPicker from "./HookPicker";
+import PostSettings from "./PostSettings";
+import PostPreviewCard from "./PostPreviewCard";
+import VideoConceptCard from "./VideoConceptCard";
+import { generateCaption, generateVideoConcept } from "@/lib/agents/socialAgents";
+
+export default function PostGeneratorTab({ preselectTrackId }) {
+  const [source, setSource] = useState({ type: "track", refId: null, title: "", lyrics: "" });
+  const [mood, setMood] = useState("neutrální");
+  const [hook, setHook] = useState("");
+  const [platform, setPlatform] = useState("instagram");
+  const [postType, setPostType] = useState("foto");
+
+  const [generating, setGenerating] = useState(false);
+  const [result, setResult] = useState(null);
+  const [videoConcept, setVideoConcept] = useState(null);
+  const [saved, setSaved] = useState(false);
+
+  const showVideo = postType === "video_15s" || postType === "reel";
+  const canGenerate = hook && source.type;
+
+  async function runGenerate() {
+    setGenerating(true);
+    setSaved(false);
+    const tasks = [generateCaption(hook, platform, postType, mood)];
+    if (showVideo) tasks.push(generateVideoConcept(hook, source.title || "Skladba", mood));
+    const [captionRes, videoRes] = await Promise.all(tasks);
+    setResult(captionRes);
+    setVideoConcept(videoRes || null);
+    setGenerating(false);
+  }
+
+  async function saveDraft() {
+    if (!result) return;
+    await base44.entities.ContentPost.create({
+      track_id: source.type === "track" ? source.refId : null,
+      album_id: source.type === "album" ? source.refId : null,
+      platform,
+      post_type: postType,
+      caption: result.caption,
+      hashtags: result.hashtags || [],
+      hook,
+      video_concept: videoConcept ? JSON.stringify(videoConcept) : null,
+      status: "draft"
+    });
+    setSaved(true);
+  }
+
+  function setCaption(c) { setResult({ ...result, caption: c }); }
+  function setHashtags(h) { setResult({ ...result, hashtags: h }); }
+
+  return (
+    <div className="space-y-6">
+      <Step n={1} title="Zdroj">
+        <SourceSelector value={source} onChange={setSource} mood={mood} setMood={setMood} preselectTrackId={preselectTrackId} />
+      </Step>
+
+      {(source.lyrics || source.customText) && (
+        <Step n={2} title="Hook">
+          <HookPicker source={source} hook={hook} setHook={setHook} />
+        </Step>
+      )}
+
+      {hook && (
+        <Step n={3} title="Nastavení">
+          <PostSettings platform={platform} setPlatform={setPlatform} postType={postType} setPostType={setPostType} />
+        </Step>
+      )}
+
+      {hook && (
+        <div className="pt-2">
+          <Button
+            onClick={runGenerate}
+            disabled={!canGenerate || generating}
+            className="w-full gap-2 h-11"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span className="animate-pulse">Generuji obsah...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" />
+                Generovat post
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      {result && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <PostPreviewCard
+              platform={platform}
+              caption={result.caption || ""}
+              setCaption={setCaption}
+              hashtags={result.hashtags || []}
+              setHashtags={setHashtags}
+              callToAction={result.callToAction}
+            />
+            {showVideo && <VideoConceptCard concept={videoConcept} />}
+          </div>
+
+          <div className="flex gap-2">
+            <Button onClick={saveDraft} disabled={saved} className="gap-1.5">
+              {saved ? <><Check className="w-3.5 h-3.5" /> Uloženo</> : <><Save className="w-3.5 h-3.5" /> Uložit jako draft</>}
+            </Button>
+            <Button variant="outline" onClick={runGenerate} disabled={generating} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              Generovat znovu
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Step({ n, title, children }) {
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-3">
+        <span className="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold flex items-center justify-center">{n}</span>
+        <h3 className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">{title}</h3>
+      </div>
+      {children}
+    </div>
+  );
+}

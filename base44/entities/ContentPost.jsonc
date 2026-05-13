@@ -1,0 +1,77 @@
+{
+  "name": "ContentPost",
+  "type": "object",
+  "properties": {
+    "track_id": {
+      "type": "string",
+      "title": "Track ID"
+    },
+    "album_id": {
+      "type": "string",
+      "title": "Album ID"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "tiktok",
+        "instagram",
+        "facebook"
+      ],
+      "title": "Platform"
+    },
+    "post_type": {
+      "type": "string",
+      "enum": [
+        "foto",
+        "video_15s",
+        "story",
+        "reel"
+      ],
+      "title": "Post Type"
+    },
+    "caption": {
+      "type": "string",
+      "title": "Caption"
+    },
+    "hashtags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Hashtags"
+    },
+    "hook": {
+      "type": "string",
+      "title": "Hook"
+    },
+    "video_concept": {
+      "type": "string",
+      "title": "Video Concept (JSON)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved",
+        "scheduled",
+        "published"
+      ],
+      "default": "draft",
+      "title": "Status"
+    },
+    "scheduled_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Scheduled Date"
+    },
+    "campaign_id": {
+      "type": "string",
+      "title": "Campaign ID"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes"
+    }
+  },
+  "required": []
+}

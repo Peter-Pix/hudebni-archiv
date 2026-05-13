@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic, Megaphone, PenLine } from "lucide-react";
 import TrackPromoModal from "@/components/ai/TrackPromoModal";
 import LyricsViewer from "@/components/lyrics/LyricsViewer";
+import TrackSocialSection from "@/components/social/TrackSocialSection";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
@@ -175,6 +176,9 @@ export default function TrackDetail() {
       {track.lyrics && (
         <LyricsViewer track={track} />
       )}
+
+      {/* Social content */}
+      <TrackSocialSection trackId={track.id} />
 
       {/* Notes */}
       <TrackNotes trackId={track.id} audioUrl={track.audio_file} />

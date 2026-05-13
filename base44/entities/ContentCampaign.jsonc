@@ -1,0 +1,49 @@
+{
+  "name": "ContentCampaign",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Name"
+    },
+    "track_id": {
+      "type": "string",
+      "title": "Track ID"
+    },
+    "album_id": {
+      "type": "string",
+      "title": "Album ID"
+    },
+    "release_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Release Date"
+    },
+    "duration_weeks": {
+      "type": "number",
+      "default": 4,
+      "title": "Duration (weeks)"
+    },
+    "goal": {
+      "type": "string",
+      "title": "Goal"
+    },
+    "campaign_data": {
+      "type": "string",
+      "title": "Campaign Data (JSON)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planning",
+        "active",
+        "completed"
+      ],
+      "default": "planning",
+      "title": "Status"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
