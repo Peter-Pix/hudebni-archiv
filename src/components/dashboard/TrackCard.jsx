@@ -3,12 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import TrackRating from "@/components/TrackRating";
 import TrackStatusBadge from "@/components/TrackStatusBadge";
 import { getScoreColor } from "@/lib/statusConfig";
-import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2, Plus } from "lucide-react";
+import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2, Plus, Check } from "lucide-react";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { useTrackPlayback } from "@/lib/player/usePlayer";
 
-export default function TrackCard({ track, index, dragHandle, onDelete, onAddToPlaylist, onRatingChange, onPlay }) {
+export default function TrackCard({ track, index, dragHandle, onDelete, onAddToPlaylist, onRatingChange, onPlay, selectable, selected, onToggleSelect }) {
   const [rating, setRating] = useState(track.rating || null);
   const { isCurrent, isPlaying: playing, playTrack, togglePlay, addToQueue, playNext } = useTrackPlayback(track.id);
 
@@ -38,7 +38,21 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
   }
 
   return (
-    <div className="group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-card/60 transition-all duration-200 border border-transparent hover:border-border/40">
+    <div className={cn(
+      "group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-card/60 transition-all duration-200 border",
+      selected ? "bg-primary/10 border-primary/40" : "border-transparent hover:border-border/40"
+    )}>
+      {selectable && (
+        <button
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSelect?.(track); }}
+          className={cn(
+            "w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition-colors",
+            selected ? "bg-primary border-primary text-primary-foreground" : "border-border/60 hover:border-primary/60"
+          )}
+        >
+          {selected && <Check className="w-3 h-3" />}
+        </button>
+      )}
       {dragHandle && (
         <div {...dragHandle} className="cursor-grab text-muted-foreground/40 hover:text-muted-foreground transition-colors flex-shrink-0">
           <GripVertical className="w-4 h-4" />

@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Plus, Search, Disc3 } from "lucide-react";
+import { Plus, Search, Disc3, CheckSquare, Square } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import StatsPanel from "@/components/dashboard/StatsPanel";
 import QuickStats from "@/components/dashboard/QuickStats";
 import NeedsWorkRow from "@/components/dashboard/NeedsWorkRow";
 import TrackCard from "@/components/dashboard/TrackCard";
 import AlbumCard from "@/components/dashboard/AlbumCard";
+import BulkActionsBar from "@/components/dashboard/BulkActionsBar";
 import { getUIPrefs } from "@/config/uiPrefs";
 
 export default function Dashboard() {
@@ -17,6 +18,27 @@ export default function Dashboard() {
   const [search, setSearch] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [uiPrefs, setUiPrefs] = useState(getUIPrefs());
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+
+  function toggleSelect(track) {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(track.id)) next.delete(track.id);
+      else next.add(track.id);
+      return next;
+    });
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+    setSelectMode(false);
+  }
+
+  async function reloadTracks() {
+    const all = await base44.entities.Track.list('-created_date');
+    setTracks(all);
+  }
 
   useEffect(() => {
     const handler = () => setUiPrefs(getUIPrefs());
@@ -89,13 +111,24 @@ export default function Dashboard() {
           <h1 className="text-2xl font-bold tracking-tight">Diskografie</h1>
           <p className="text-sm text-muted-foreground mt-1">Váš hudební katalog</p>
         </div>
-        <Link
-          to="/add"
-          className="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          Přidat
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => { setSelectMode(s => !s); if (selectMode) setSelectedIds(new Set()); }}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors border ${
+              selectMode ? "bg-primary/15 border-primary/40 text-primary" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-card/40"
+            }`}
+          >
+            {selectMode ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+            {selectMode ? "Hotovo" : "Vybrat"}
+          </button>
+          <Link
+            to="/add"
+            className="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Přidat
+          </Link>
+        </div>
       </div>
 
       {/* Quick stats (4 cards) */}
@@ -154,11 +187,27 @@ export default function Dashboard() {
         ) : (
           <div className="space-y-1">
             {filteredSingles.map((track, i) => (
-              <TrackCard key={track.id} track={track} index={i} />
+              <TrackCard
+                key={track.id}
+                track={track}
+                index={i}
+                selectable={selectMode}
+                selected={selectedIds.has(track.id)}
+                onToggleSelect={toggleSelect}
+              />
             ))}
           </div>
         )}
       </section>
+
+      {/* Bulk actions floating panel */}
+      {selectMode && selectedIds.size > 0 && (
+        <BulkActionsBar
+          selectedTracks={tracks.filter(t => selectedIds.has(t.id))}
+          onClear={clearSelection}
+          onDone={reloadTracks}
+        />
+      )}
     </div>
   );
 }
