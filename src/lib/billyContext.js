@@ -30,6 +30,38 @@ STATISTIKY:
 `.trim();
 }
 
+export function buildAttachmentsContext(attachments, tracks, albums) {
+  if (!attachments || attachments.length === 0) return "";
+  const blocks = attachments.map(att => {
+    if (att.kind === "track") {
+      const t = tracks.find(x => x.id === att.id);
+      if (!t) return null;
+      const lyricsSnippet = t.lyrics
+        ? t.lyrics.split('\n').filter(l => l.trim() && !l.startsWith('[')).slice(0, 6).join(' / ')
+        : "bez textu";
+      return `[PŘIPOJENÁ SKLADBA: "${t.title}"
+- žánr: ${(t.genre || []).join(', ') || '—'}
+- stav tracku: ${t.track_status || '—'}, stav textu: ${t.lyrics_status || '—'}, skóre: ${t.lyrics_score ?? '—'}
+- BPM: ${t.bpm || '—'}, tónina: ${t.key || '—'}
+- ukázka textu: "${lyricsSnippet.slice(0, 220)}"]`;
+    }
+    if (att.kind === "album") {
+      const a = albums.find(x => x.id === att.id);
+      if (!a) return null;
+      const albumTracks = tracks.filter(t => t.album_id === a.id);
+      const trackList = albumTracks.slice(0, 12).map(t => `  • "${t.title}" (${t.track_status || '—'})`).join('\n');
+      return `[PŘIPOJENÉ ALBUM: "${a.title}"
+- vydání: ${a.release_date || 'neplánováno'}
+- žánr: ${(a.genre || []).join(', ') || '—'}
+- popis: ${a.description || '—'}
+- tracků: ${albumTracks.length}
+${trackList}]`;
+    }
+    return null;
+  }).filter(Boolean);
+  return blocks.join('\n\n');
+}
+
 export function enrichMessageWithContext(userMessage, tracks, albums) {
   const allTitles = [
     ...tracks.map(t => ({ title: t.title, type: 'track', data: t })),

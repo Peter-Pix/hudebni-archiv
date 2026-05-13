@@ -8,6 +8,7 @@ import { saveAIConfig, aiChat } from "@/config/aiConfig";
 import { useAI } from "@/context/AIContext";
 
 const PROVIDERS = [
+  { id: "auto", label: "Auto", desc: "Vybere podle dostupnosti" },
   { id: "ollama", label: "Ollama Cloud", desc: "Open-source modely" },
   { id: "gemini", label: "Google Gemini", desc: "Rychlý, výborná čeština" },
   { id: "base44", label: "Base44 (Claude)", desc: "Nejkvalitnější, kredity" }
@@ -93,7 +94,7 @@ export default function Settings() {
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
           <Sparkles className="w-4 h-4" /> AI Poskytovatel
         </h2>
-        <div className="grid sm:grid-cols-3 gap-3 mb-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
           {PROVIDERS.map(p => (
             <button
               key={p.id}
@@ -109,6 +110,18 @@ export default function Settings() {
             </button>
           ))}
         </div>
+
+        {draft.provider === "auto" && (
+          <div className="space-y-2 bg-card/40 border border-border/50 rounded-xl p-4 text-xs text-muted-foreground">
+            <p>Billy vybere providera podle toho, co je dostupné:</p>
+            <ol className="list-decimal list-inside space-y-0.5 ml-1">
+              <li>Gemini (pokud máš API klíč níže)</li>
+              <li>Ollama Cloud (pokud máš API klíč níže)</li>
+              <li>Base44 / Claude (fallback, používá kredity)</li>
+            </ol>
+            <p className="pt-1">Klíče zadej v sekcích konkrétních providerů — Auto je pak použije.</p>
+          </div>
+        )}
 
         {draft.provider === "ollama" && (
           <div className="space-y-3 bg-card/40 border border-border/50 rounded-xl p-4">

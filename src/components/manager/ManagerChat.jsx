@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { Send, Headphones, History, X } from "lucide-react";
+import { Send, Headphones, History, X, Plus } from "lucide-react";
 import { aiChat } from "@/config/aiConfig";
-import { BILLY_SYSTEM, buildCatalogContext, enrichMessageWithContext } from "@/lib/billyContext";
+import { BILLY_SYSTEM, buildCatalogContext, buildAttachmentsContext, enrichMessageWithContext } from "@/lib/billyContext";
 import { cn } from "@/lib/utils";
 import { saveConversation, getConversation, runArchiveSweep } from "@/lib/chatHistory";
 import ChatHistorySidebar from "@/components/chat/ChatHistorySidebar";
 import ThinkingIndicator from "@/components/ai/ThinkingIndicator";
 import StopButton from "@/components/ai/StopButton";
 import AIErrorState from "@/components/ai/AIErrorState";
+import AttachmentPicker from "@/components/manager/AttachmentPicker";
+import AttachmentChips from "@/components/manager/AttachmentChips";
 import { createAbortableAI } from "@/lib/aiAbort";
 
 const SCOPE = "billy";
@@ -21,6 +23,8 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [stopped, setStopped] = useState(false);
+  const [attachments, setAttachments] = useState([]);
+  const [showPicker, setShowPicker] = useState(false);
   const scrollRef = useRef(null);
   const greetedRef = useRef(false);
   const abortRef = useRef(null);
@@ -45,16 +49,22 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
     setError(null);
     setStopped(false);
 
+    const attachmentsContext = buildAttachmentsContext(attachments, tracks, albums);
     const enriched = enrichMessageWithContext(userText, tracks, albums);
-    const next = [...messages, { role: "user", text: userText }];
+    const finalUserText = attachmentsContext
+      ? `${attachmentsContext}\n\n---\n\n${enriched}`
+      : enriched;
+
+    const next = [...messages, { role: "user", text: userText, attachments: attachments.length ? attachments : undefined }];
     setMessages(next);
     setInput("");
+    setAttachments([]);
     setLoading(true);
 
     const ai = createAbortableAI();
     abortRef.current = ai;
 
-    const historyMessages = [...next.slice(0, -1), { role: "user", text: enriched }];
+    const historyMessages = [...next.slice(0, -1), { role: "user", text: finalUserText }];
     const history = historyMessages.map(m => `${m.role === "user" ? "Umělec" : "Billy"}: ${m.text}`).join("\n\n");
 
     try {
@@ -181,32 +191,67 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
         </div>
 
         <div className="p-3 sm:p-4 border-t border-border/50">
-          <div className="flex items-end gap-2 max-w-3xl mx-auto">
-            <textarea
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  sendMessage(input);
-                }
-              }}
-              placeholder="Zeptej se Billyho..."
-              rows={1}
-              disabled={loading}
-              className="flex-1 resize-none bg-card/40 border border-border/50 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/40 max-h-32 disabled:opacity-50"
+          <div className="max-w-3xl mx-auto">
+            <AttachmentChips
+              attachments={attachments}
+              onRemove={(a) => setAttachments(prev => prev.filter(x => !(x.kind === a.kind && x.id === a.id)))}
             />
-            {loading ? (
-              <StopButton onStop={stopGeneration} />
-            ) : (
-              <button
-                onClick={() => sendMessage(input)}
-                disabled={!input.trim()}
-                className="h-10 w-10 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 flex items-center justify-center"
-              >
-                <Send className="w-4 h-4" />
-              </button>
-            )}
+            <div className="flex items-end gap-2">
+              <div className="relative">
+                <button
+                  onClick={() => setShowPicker(s => !s)}
+                  disabled={loading}
+                  className={cn(
+                    "h-10 w-10 shrink-0 rounded-xl border border-border/50 bg-card/40 hover:bg-card flex items-center justify-center transition-colors disabled:opacity-40",
+                    showPicker && "bg-card border-primary/40 text-primary"
+                  )}
+                  title="Připojit kontext"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+                {showPicker && (
+                  <AttachmentPicker
+                    tracks={tracks}
+                    albums={albums}
+                    attached={attachments}
+                    onToggle={(item) => {
+                      setAttachments(prev => {
+                        const exists = prev.some(x => x.kind === item.kind && x.id === item.id);
+                        return exists
+                          ? prev.filter(x => !(x.kind === item.kind && x.id === item.id))
+                          : [...prev, item];
+                      });
+                    }}
+                    onClose={() => setShowPicker(false)}
+                  />
+                )}
+              </div>
+              <textarea
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage(input);
+                  }
+                }}
+                placeholder="Zeptej se Billyho..."
+                rows={1}
+                disabled={loading}
+                className="flex-1 resize-none bg-card/40 border border-border/50 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary/40 max-h-32 disabled:opacity-50"
+              />
+              {loading ? (
+                <StopButton onStop={stopGeneration} />
+              ) : (
+                <button
+                  onClick={() => sendMessage(input)}
+                  disabled={!input.trim()}
+                  className="h-10 w-10 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 flex items-center justify-center"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -228,15 +273,29 @@ function Message({ message }) {
   return (
     <div className={cn("flex items-start gap-2.5", isUser && "flex-row-reverse")}>
       {!isUser && <BillyAvatar />}
-      <div className={cn(
-        "max-w-[80%] px-3.5 py-2.5 text-sm whitespace-pre-wrap leading-relaxed",
-        isUser
-          ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm"
-          : isSystem
-            ? "bg-transparent text-muted-foreground italic text-xs"
-            : "bg-muted/30 text-foreground rounded-2xl rounded-tl-sm"
-      )}>
-        {message.text.replace(/^_\((.+)\)_$/, "$1")}
+      <div className={cn("max-w-[80%] flex flex-col gap-1", isUser && "items-end")}>
+        {message.attachments?.length > 0 && (
+          <div className="flex flex-wrap gap-1 justify-end">
+            {message.attachments.map(a => (
+              <span
+                key={`${a.kind}-${a.id}`}
+                className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary/90"
+              >
+                {a.kind === "album" ? "💿" : "♪"} {a.title}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className={cn(
+          "px-3.5 py-2.5 text-sm whitespace-pre-wrap leading-relaxed",
+          isUser
+            ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm"
+            : isSystem
+              ? "bg-transparent text-muted-foreground italic text-xs"
+              : "bg-muted/30 text-foreground rounded-2xl rounded-tl-sm"
+        )}>
+          {message.text.replace(/^_\((.+)\)_$/, "$1")}
+        </div>
       </div>
     </div>
   );
