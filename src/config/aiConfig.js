@@ -1,7 +1,7 @@
 const DEFAULT_CONFIG = {
   provider: "auto",
   ollamaApiKey: "c1da7756dac84ffe8cec1ea02486a407.QL0nNODUrOIa2yEW_DXJP2HN",
-  ollamaModel: "qwen2.5:7b",
+  ollamaModel: "qwen2.5:72b",
   ollamaBaseUrl: "https://ollama.com/api/chat",
   geminiApiKey: "",
   geminiModel: "gemini-2.0-flash",
