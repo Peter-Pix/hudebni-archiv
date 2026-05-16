@@ -4,7 +4,7 @@ const DEFAULT_CONFIG = {
   ollamaModel: "qwen2.5:72b",
   ollamaBaseUrl: "https://ollama.com/api/chat",
   geminiApiKey: "",
-  geminiModel: "gemini-2.0-flash",
+  geminiModel: "gemini-2.5-flash",
   base44Model: "claude_sonnet_4_6",
 };
 
