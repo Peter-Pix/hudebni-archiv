@@ -5,7 +5,6 @@ import { Plus, Search, Disc3, CheckSquare, Square } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import StatsPanel from "@/components/dashboard/StatsPanel";
 import QuickStats from "@/components/dashboard/QuickStats";
-import NeedsWorkRow from "@/components/dashboard/NeedsWorkRow";
 import TrackCard from "@/components/dashboard/TrackCard";
 import AlbumCard from "@/components/dashboard/AlbumCard";
 import BulkActionsBar from "@/components/dashboard/BulkActionsBar";
@@ -133,9 +132,6 @@ export default function Dashboard() {
 
       {/* Quick stats (4 cards) */}
       {uiPrefs.showQuickStats && <QuickStats tracks={tracks} />}
-
-      {/* Needs work */}
-      <NeedsWorkRow tracks={tracks} />
 
       {/* Advanced stats (toggled in settings) */}
       {showAdvanced && <StatsPanel tracks={tracks} showAdvanced={showAdvanced} />}

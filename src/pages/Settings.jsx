@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Save, CheckCircle2, Loader2, Sparkles, Info } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle2, Loader2, Sparkles, Info, RefreshCw } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -46,6 +47,36 @@ export default function Settings() {
   const [saved, setSaved] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [ollamaModels, setOllamaModels] = useState([]);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelsError, setModelsError] = useState(null);
+
+  async function fetchOllamaModels() {
+    if (!draft.ollamaApiKey) {
+      setModelsError("Zadejte API klíč");
+      return;
+    }
+    setLoadingModels(true);
+    setModelsError(null);
+    try {
+      const res = await base44.functions.invoke("ollamaModels", {
+        apiKey: draft.ollamaApiKey,
+        baseUrl: draft.ollamaBaseUrl,
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      setOllamaModels(res.data?.models || []);
+    } catch (err) {
+      setModelsError(err.message);
+    }
+    setLoadingModels(false);
+  }
+
+  useEffect(() => {
+    if (draft.provider === "ollama" && ollamaModels.length === 0 && draft.ollamaApiKey) {
+      fetchOllamaModels();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.provider]);
 
   function setField(key, value) {
     setDraft(d => ({ ...d, [key]: value }));
@@ -135,26 +166,51 @@ export default function Settings() {
               />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">Model</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs text-muted-foreground">Model</label>
+                <button
+                  type="button"
+                  onClick={fetchOllamaModels}
+                  disabled={loadingModels || !draft.ollamaApiKey}
+                  className="text-[10px] text-primary hover:underline disabled:opacity-40 flex items-center gap-1"
+                >
+                  {loadingModels ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                  {loadingModels ? "Načítám..." : "Načíst modely"}
+                </button>
+              </div>
               <Select value={draft.ollamaModel} onValueChange={v => setField("ollamaModel", v)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Vyberte model" />
+                  <SelectValue placeholder={ollamaModels.length === 0 ? "Načtěte modely z Ollama" : "Vyberte model"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Doporučeno pro češtinu</SelectLabel>
-                    {OLLAMA_MODELS.recommended.map(m => (
-                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
-                    ))}
-                  </SelectGroup>
-                  <SelectGroup>
-                    <SelectLabel>Obecné</SelectLabel>
-                    {OLLAMA_MODELS.general.map(m => (
-                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
-                    ))}
-                  </SelectGroup>
+                  {ollamaModels.length > 0 ? (
+                    <SelectGroup>
+                      <SelectLabel>Dostupné na účtu</SelectLabel>
+                      {ollamaModels.map(m => (
+                        <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ) : (
+                    <>
+                      <SelectGroup>
+                        <SelectLabel>Doporučeno pro češtinu</SelectLabel>
+                        {OLLAMA_MODELS.recommended.map(m => (
+                          <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                        ))}
+                      </SelectGroup>
+                      <SelectGroup>
+                        <SelectLabel>Obecné</SelectLabel>
+                        {OLLAMA_MODELS.general.map(m => (
+                          <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </>
+                  )}
                 </SelectContent>
               </Select>
+              {modelsError && (
+                <p className="text-[10px] text-destructive mt-1.5">{modelsError}</p>
+              )}
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Base URL</label>
