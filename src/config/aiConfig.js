@@ -6,6 +6,7 @@ const DEFAULT_CONFIG = {
   geminiApiKey: "",
   geminiModel: "gemini-2.5-flash",
   base44Model: "claude_sonnet_4_6",
+  openrouterModel: "openrouter/auto",
 };
 
 export function getAIConfig() {
@@ -67,6 +68,17 @@ export async function aiChat(systemPrompt, userMessage) {
       });
       const data = await res.json();
       return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    }
+
+    if (provider === "openrouter") {
+      const { base44 } = await import("@/api/base44Client");
+      const res = await base44.functions.invoke("openrouterProxy", {
+        model: config.openrouterModel,
+        systemPrompt,
+        userMessage
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data?.content || "";
     }
 
     if (provider === "base44") {

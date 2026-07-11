@@ -12,6 +12,7 @@ const PROVIDERS = [
   { id: "auto", label: "Auto", desc: "Vybere podle dostupnosti" },
   { id: "ollama", label: "Ollama Cloud", desc: "Open-source modely" },
   { id: "gemini", label: "Google Gemini", desc: "Rychlý, výborná čeština" },
+  { id: "openrouter", label: "OpenRouter", desc: "Stovky modelů, jeden klíč" },
   { id: "base44", label: "Base44 (Claude)", desc: "Nejkvalitnější, kredity" }
 ];
 
@@ -40,6 +41,25 @@ const BASE44_MODELS = [
   { id: "claude_haiku_4_5_20251001", label: "Claude Haiku 4.5 — nejrychlejší" },
   { id: "automatic", label: "Automatic — Base44 vybere sám" },
 ];
+
+const OPENROUTER_MODELS = {
+  auto: [
+    { id: "openrouter/auto", label: "Auto — OpenRouter vybere model" },
+  ],
+  free: [
+    { id: "google/gemini-2.0-flash-exp:free", label: "Gemini 2.0 Flash (free)" },
+    { id: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B (free)" },
+    { id: "deepseek/deepseek-r1:free", label: "DeepSeek R1 (free)" },
+    { id: "qwen/qwen-2.5-72b-instruct:free", label: "Qwen 2.5 72B (free)" },
+  ],
+  premium: [
+    { id: "anthropic/claude-3.5-sonnet", label: "Claude 3.5 Sonnet" },
+    { id: "openai/gpt-4o-mini", label: "GPT-4o mini" },
+    { id: "google/gemini-2.0-flash-001", label: "Gemini 2.0 Flash" },
+    { id: "deepseek/deepseek-chat", label: "DeepSeek Chat" },
+    { id: "meta-llama/llama-3.3-70b-instruct", label: "Llama 3.3 70B" },
+  ]
+};
 
 export default function Settings() {
   const { config, updateConfig } = useAI();
@@ -243,6 +263,42 @@ export default function Settings() {
                   {GEMINI_MODELS.map(m => (
                     <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+
+        {draft.provider === "openrouter" && (
+          <div className="space-y-3 bg-card/40 border border-border/50 rounded-xl p-4">
+            <p className="text-xs text-muted-foreground">
+              API klíč je uložený na serveru (secrets). Stačí vybrat model — OpenRouter zpřístupní stovky modelů přes jeden klíč.
+            </p>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1.5 block">Model</label>
+              <Select value={draft.openrouterModel} onValueChange={v => setField("openrouterModel", v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Vyberte model" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Auto</SelectLabel>
+                    {OPENROUTER_MODELS.auto.map(m => (
+                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                  <SelectGroup>
+                    <SelectLabel>Free modely</SelectLabel>
+                    {OPENROUTER_MODELS.free.map(m => (
+                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                  <SelectGroup>
+                    <SelectLabel>Premium modely</SelectLabel>
+                    {OPENROUTER_MODELS.premium.map(m => (
+                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
             </div>
