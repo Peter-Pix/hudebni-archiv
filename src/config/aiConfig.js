@@ -4,7 +4,6 @@ const DEFAULT_CONFIG = {
   ollamaModel: "qwen2.5:72b",
   ollamaBaseUrl: "https://ollama.com/api/chat",
   geminiModel: "gemini-3-flash-preview",
-  geminiApiKey: "",
   base44Model: "claude_sonnet_4_6",
   openrouterModel: "openrouter/auto",
 };
@@ -20,16 +19,6 @@ export function getAIConfig() {
 
 export function saveAIConfig(config) {
   localStorage.setItem("ai_config", JSON.stringify(config));
-}
-
-async function fetchWithTimeout(url, options, timeoutMs = 30000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 function resolveAutoProvider() {
@@ -93,5 +82,3 @@ export async function aiChat(systemPrompt, userMessage) {
   }
   return "";
 }
-
-export { fetchWithTimeout };

@@ -18,7 +18,7 @@ const PROVIDERS = [
 
 const OLLAMA_MODELS = {
   recommended: [
-    { id: "qwen2.5:72b", label: "Qwen 2.5 7B — nejlepší pro češtinu" },
+    { id: "qwen2.5:72b", label: "Qwen 2.5 72B — nejlepší pro češtinu" },
     { id: "mistral:7b", label: "Mistral 7B — rychlý, dobrá čeština" },
   ],
   general: [
