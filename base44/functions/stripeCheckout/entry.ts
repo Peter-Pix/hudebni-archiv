@@ -1,10 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const PRICES = {
-  hobby_monthly: 'price_1Ts4wfBCVAMnnmRA2N4XNWUr',
-  hobby_annual: 'price_1Ts4wfBCVAMnnmRAPlNGTwDt',
-  pro_monthly: 'price_1Ts4wgBCVAMnnmRAv6eGu4r4',
-  pro_annual: 'price_1Ts4wgBCVAMnnmRA0pMyyt8E'
+  hobby_monthly: 'price_1Ts50gBCVAMnnmRAPxo2GiuF',
+  hobby_annual: 'price_1Ts50gBCVAMnnmRA59P2OGkz',
+  pro_monthly: 'price_1Ts50gBCVAMnnmRA7WiIbQUT',
+  pro_annual: 'price_1Ts50gBCVAMnnmRAzyhVeImi'
 };
 
 Deno.serve(async (req) => {

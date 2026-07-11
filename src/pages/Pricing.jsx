@@ -81,7 +81,7 @@ export default function Pricing() {
 
   function priceLabel(tier) {
     if (tier.priceMonthly === 0) return "Zdarma";
-    return annual ? `${tier.currency}${tier.priceAnnual} / rok` : `${tier.currency}${tier.priceMonthly} / měsíc`;
+    return annual ? `${tier.priceAnnual} ${tier.currency} / rok` : `${tier.priceMonthly} ${tier.currency} / měsíc`;
   }
 
   return (
@@ -144,8 +144,8 @@ export default function Pricing() {
               {tier.priceMonthly > 0 ? (
                 <p className="text-[11px] text-muted-foreground mb-4">
                   {annual
-                    ? `cca ${tier.currency}${(tier.priceAnnual / 12).toFixed(2)} / měsíc`
-                    : `nebo ${tier.currency}${tier.priceAnnual} / rok (−25 %)`}
+                    ? `cca ${Math.round(tier.priceAnnual / 12)} ${tier.currency} / měsíc`
+                    : `nebo ${tier.priceAnnual} ${tier.currency} / rok (−25 %)`}
                 </p>
               ) : (
                 <div className="mb-4" />
