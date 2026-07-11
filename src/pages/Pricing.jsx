@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, Crown, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Check, Crown, Sparkles, Zap, ShieldCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { TIERS, TIER_ORDER, tierForUser, isUnlimited } from "@/config/tiers";
 import { Button } from "@/components/ui/button";
@@ -182,6 +182,15 @@ export default function Pricing() {
           </div>
         )}
       </div>
+
+      {user?.role === "admin" && (
+        <Link to="/admin" className="mt-4 block rounded-2xl border border-primary/30 bg-primary/5 p-4 hover:bg-primary/10 transition-colors">
+          <div className="flex items-center gap-2 text-primary">
+            <ShieldCheck className="w-4 h-4" />
+            <span className="text-sm font-medium">Administrace — spotřeba &amp; náklady uživatelů</span>
+          </div>
+        </Link>
+      )}
     </div>
   );
 }

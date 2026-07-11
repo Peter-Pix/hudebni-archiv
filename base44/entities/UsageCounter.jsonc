@@ -4,7 +4,7 @@
   "properties": {
     "daily_count": {
       "type": "number",
-      "title": "Denn\u00ed po\u010det",
+      "title": "Denn\u00ed po\u010det vol\u00e1n\u00ed",
       "default": 0
     },
     "daily_date": {
@@ -13,12 +13,32 @@
     },
     "monthly_count": {
       "type": "number",
-      "title": "M\u011bs\u00ed\u010dn\u00ed po\u010det",
+      "title": "M\u011bs\u00ed\u010dn\u00ed po\u010det vol\u00e1n\u00ed",
       "default": 0
     },
     "monthly_date": {
       "type": "string",
       "title": "M\u011bs\u00ed\u010dn\u00ed kl\u00ed\u010d (YYYY-MM)"
+    },
+    "daily_input_tokens": {
+      "type": "number",
+      "title": "Denn\u00ed vstupn\u00ed tokeny",
+      "default": 0
+    },
+    "daily_output_tokens": {
+      "type": "number",
+      "title": "Denn\u00ed v\u00fdstupn\u00ed tokeny",
+      "default": 0
+    },
+    "monthly_input_tokens": {
+      "type": "number",
+      "title": "M\u011bs\u00ed\u010dn\u00ed vstupn\u00ed tokeny",
+      "default": 0
+    },
+    "monthly_output_tokens": {
+      "type": "number",
+      "title": "M\u011bs\u00ed\u010dn\u00ed v\u00fdstupn\u00ed tokeny",
+      "default": 0
     }
   },
   "required": [],

@@ -14,11 +14,14 @@ async function getCounter(base44, user) {
   let list = await base44.entities.UsageCounter.filter({ created_by_id: user.id });
   let c = list[0];
   if (!c) {
-    return await base44.entities.UsageCounter.create({ daily_count: 0, daily_date: day, monthly_count: 0, monthly_date: month });
+    return await base44.entities.UsageCounter.create({
+      daily_count: 0, daily_date: day, monthly_count: 0, monthly_date: month,
+      daily_input_tokens: 0, daily_output_tokens: 0, monthly_input_tokens: 0, monthly_output_tokens: 0
+    });
   }
   let upd = {};
-  if (c.daily_date !== day) { upd.daily_date = day; upd.daily_count = 0; }
-  if (c.monthly_date !== month) { upd.monthly_date = month; upd.monthly_count = 0; }
+  if (c.daily_date !== day) { upd.daily_date = day; upd.daily_count = 0; upd.daily_input_tokens = 0; upd.daily_output_tokens = 0; }
+  if (c.monthly_date !== month) { upd.monthly_date = month; upd.monthly_count = 0; upd.monthly_input_tokens = 0; upd.monthly_output_tokens = 0; }
   if (Object.keys(upd).length) {
     await base44.entities.UsageCounter.update(c.id, upd);
     c = { ...c, ...upd };
@@ -35,8 +38,20 @@ function checkLimits(c, user) {
   return null;
 }
 
-async function increment(base44, c) {
-  await base44.entities.UsageCounter.updateMany({ id: c.id }, { $inc: { daily_count: 1, monthly_count: 1 } });
+function estimateTokens(systemPrompt, userMessage, content, data) {
+  let inT = 0, outT = 0;
+  if (data && data.usageMetadata) { inT = data.usageMetadata.promptTokenCount || 0; outT = data.usageMetadata.candidatesTokenCount || 0; }
+  else if (data && data.usage) { inT = data.usage.prompt_tokens || 0; outT = data.usage.completion_tokens || 0; }
+  else if (data && (data.prompt_eval_count != null || data.eval_count != null)) { inT = data.prompt_eval_count || 0; outT = data.eval_count || 0; }
+  if (!inT) inT = Math.ceil(((systemPrompt || '') + (userMessage || '')).length / 3);
+  if (!outT) outT = Math.ceil((content || '').length / 3);
+  return { inT, outT };
+}
+
+async function increment(base44, c, inT, outT) {
+  await base44.entities.UsageCounter.updateMany({ id: c.id }, {
+    $inc: { daily_count: 1, monthly_count: 1, daily_input_tokens: inT, daily_output_tokens: outT, monthly_input_tokens: inT, monthly_output_tokens: outT }
+  });
 }
 
 Deno.serve(async (req) => {
@@ -85,7 +100,8 @@ Deno.serve(async (req) => {
 
     const data = await orRes.json();
     const content = data.choices?.[0]?.message?.content || '';
-    await increment(base44, c);
+    const { inT, outT } = estimateTokens(systemPrompt, userMessage, content, data);
+    await increment(base44, c, inT, outT);
     return Response.json({ content });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

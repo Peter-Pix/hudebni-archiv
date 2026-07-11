@@ -23,6 +23,7 @@ import SocialStudio from './pages/SocialStudio';
 import Manager from './pages/Manager';
 import ReleaseCalendar from './pages/ReleaseCalendar.jsx';
 import Pricing from './pages/Pricing';
+import Admin from './pages/Admin';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -64,6 +65,7 @@ const AuthenticatedApp = () => {
         <Route path="/manager" element={<Manager />} />
         <Route path="/calendar" element={<ReleaseCalendar />} />
         <Route path="/pricing" element={<Pricing />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>
