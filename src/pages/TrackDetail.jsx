@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import WaveformPlayer from "@/components/WaveformPlayer";
+import TrackAudioSection from "@/components/track/TrackAudioSection";
 import TrackNotes from "@/components/track/TrackNotes";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -162,13 +162,13 @@ export default function TrackDetail() {
         </div>
       </div>
 
-      {/* Waveform Player */}
-      {track.audio_file && (
-        <div className="mb-6">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Přehrávač</h3>
-          <WaveformPlayer track={track} />
-        </div>
-      )}
+      {/* Audio & stems */}
+      <div className="mb-6">
+        <TrackAudioSection track={track} onUpdated={async () => {
+          const tracks = await base44.entities.Track.filter({ id: track.id });
+          if (tracks.length > 0) setTrack(tracks[0]);
+        }} />
+      </div>
 
       {/* Genre tags */}
       {(track.genre || []).length > 0 && (

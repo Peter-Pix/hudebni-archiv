@@ -1,0 +1,45 @@
+{
+  "name": "TrackFile",
+  "type": "object",
+  "properties": {
+    "track_id": {
+      "type": "string",
+      "title": "Track ID"
+    },
+    "label": {
+      "type": "string",
+      "title": "Label"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "vocals",
+        "beat",
+        "instrumental",
+        "master",
+        "mixdown",
+        "other"
+      ],
+      "default": "other",
+      "title": "Category"
+    },
+    "file_url": {
+      "type": "string",
+      "title": "File URL"
+    },
+    "file_name": {
+      "type": "string",
+      "title": "File Name"
+    },
+    "order": {
+      "type": "number",
+      "default": 0,
+      "title": "Order"
+    }
+  },
+  "required": [
+    "track_id",
+    "label",
+    "file_url"
+  ]
+}
