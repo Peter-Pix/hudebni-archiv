@@ -10,7 +10,7 @@ const TOGGLES = [
   { key: "showQuickStats", label: "Rychlé statistiky" },
 ];
 
-export default function DisplayPrefsMenu() {
+export default function DisplayPrefsMenu({ direction = "down", align = "right", buttonClassName }) {
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState(getUIPrefs());
   const menuRef = useRef(null);
@@ -35,8 +35,9 @@ export default function DisplayPrefsMenu() {
       <button
         onClick={() => setOpen(o => !o)}
         className={cn(
-          "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
-          open ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+          "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
+          open ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
+          buttonClassName
         )}
         aria-label="Zobrazení"
       >
@@ -44,7 +45,11 @@ export default function DisplayPrefsMenu() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-56 bg-card border border-border/60 rounded-lg shadow-xl z-50 p-2">
+        <div className={cn(
+          "absolute w-56 bg-card border border-border/60 rounded-lg shadow-xl z-50 p-2",
+          direction === "up" ? "bottom-full mb-1" : "top-full mt-1",
+          align === "left" ? "left-0" : "right-0"
+        )}>
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1.5">Zobrazení</p>
           {TOGGLES.map(t => (
             <button
