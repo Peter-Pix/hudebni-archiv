@@ -17,6 +17,16 @@ export const TRACK_STATUS = {
   released:     { label: "Vydáno",      color: "bg-red-500/15 text-red-300 border-red-500/30" },
 };
 
+// Solid accent color (hsl/tailwind bg-*) for subtle left-edge indicators — no badge chrome.
+export const TRACK_STATUS_DOT = {
+  idea:         "bg-muted-foreground/40",
+  in_progress:  "bg-amber-400",
+  recording:    "bg-purple-400",
+  mixing:       "bg-blue-400",
+  done:         "bg-emerald-400",
+  released:     "bg-primary",
+};
+
 export function getScoreColor(score) {
   if (score == null) return "text-muted-foreground border-border/50";
   if (score < 40) return "text-red-400 border-red-500/40";

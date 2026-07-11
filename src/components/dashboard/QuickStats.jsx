@@ -1,5 +1,3 @@
-import { Music, CheckCircle2, Star, Radio } from "lucide-react";
-
 export default function QuickStats({ tracks }) {
   const total = tracks.length;
   const done = tracks.filter(t => t.track_status === "done" || t.track_status === "released").length;
@@ -10,24 +8,20 @@ export default function QuickStats({ tracks }) {
     : 0;
 
   const stats = [
-    { icon: Music, label: "Tracky celkem", value: total },
-    { icon: CheckCircle2, label: "Hotové", value: done },
-    { icon: Star, label: "Ø skóre", value: avg || "—" },
-    { icon: Radio, label: "Vydané", value: released }
+    { label: "Tracky", value: total },
+    { label: "Hotové", value: done },
+    { label: "Ø skóre", value: avg || "—" },
+    { label: "Vydané", value: released }
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      {stats.map(s => {
-        const Icon = s.icon;
-        return (
-          <div key={s.label} className="bg-card/40 border border-border/50 rounded-xl p-4">
-            <Icon className="w-4 h-4 text-muted-foreground mb-2" />
-            <p className="text-2xl font-medium tabular-nums">{s.value}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{s.label}</p>
-          </div>
-        );
-      })}
+    <div className="grid grid-cols-4 divide-x divide-border/40 rounded-2xl border border-border/40 bg-card/30">
+      {stats.map(s => (
+        <div key={s.label} className="px-3 py-4 text-center">
+          <p className="text-xl sm:text-2xl font-semibold tabular-nums tracking-tight">{s.value}</p>
+          <p className="text-[11px] text-muted-foreground/70 mt-1">{s.label}</p>
+        </div>
+      ))}
     </div>
   );
 }

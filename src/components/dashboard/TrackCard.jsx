@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TrackRating from "@/components/TrackRating";
-import TrackStatusBadge from "@/components/TrackStatusBadge";
-import { getScoreColor } from "@/lib/statusConfig";
+import { getScoreColor, TRACK_STATUS, TRACK_STATUS_DOT } from "@/lib/statusConfig";
 import { Music, Play, Pause, GripVertical, MoreVertical, Pencil, ListMusic, Megaphone, Trash2, Plus, Check } from "lucide-react";
-import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
+import { formatDuration, formatBpm } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { useTrackPlayback } from "@/lib/player/usePlayer";
 
@@ -37,11 +36,19 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
     else playTrack(track);
   }
 
+  const status = TRACK_STATUS[track.track_status || "idea"];
+  const dotColor = TRACK_STATUS_DOT[track.track_status || "idea"];
+
   return (
     <div className={cn(
-      "group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-card/60 transition-all duration-200 border",
-      selected ? "bg-primary/10 border-primary/40" : "border-transparent hover:border-border/40"
+      "group relative flex items-center gap-3 pl-4 pr-3 py-2.5 rounded-xl hover:bg-card/50 transition-colors duration-200",
+      selected && "bg-primary/10"
     )}>
+      {/* Subtle status indicator — left edge */}
+      <span
+        title={status?.label}
+        className={cn("absolute left-1 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full", dotColor)}
+      />
       {selectable && (
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSelect?.(track); }}
@@ -95,43 +102,29 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
         )}>
           {track.title}
         </p>
-        <p className="text-[11px] text-muted-foreground capitalize">
-          {track.release_type === 'album_track' ? 'Album track' : 'Singl'}
+        <p className="text-[11px] text-muted-foreground/70">
+          {status?.label}
         </p>
       </Link>
 
-      {/* Status badge */}
-      <div className="hidden sm:block flex-shrink-0">
-        <TrackStatusBadge status={track.track_status || "idea"} kind="track" />
-      </div>
-
-      {/* Score pill */}
+      {/* Score */}
       {track.lyrics_score != null && (
-        <div className={cn("hidden sm:flex items-center justify-center w-9 h-6 rounded-md border text-[10px] font-bold tabular-nums flex-shrink-0", getScoreColor(track.lyrics_score))}>
+        <div className={cn("hidden sm:flex items-center justify-center w-8 text-xs font-medium tabular-nums flex-shrink-0", getScoreColor(track.lyrics_score).split(" ")[0])}>
           {track.lyrics_score}
         </div>
       )}
 
-      {/* Genre tags */}
-      <div className="hidden lg:flex gap-1.5 flex-shrink-0">
-        {(track.genre || []).slice(0, 1).map(g => (
-          <span key={g} className={cn("text-[10px] px-2 py-0.5 rounded-full", getGenreColor(g))}>
-            {g}
-          </span>
-        ))}
-      </div>
-
       {/* BPM */}
-      <div className="w-14 text-right flex-shrink-0 hidden sm:block">
-        <span className="text-xs text-muted-foreground">{formatBpm(track.bpm)}</span>
+      <div className="w-12 text-right flex-shrink-0 hidden md:block">
+        <span className="text-xs text-muted-foreground/70 tabular-nums">{formatBpm(track.bpm)}</span>
       </div>
 
       {/* Rating */}
       <TrackRating trackId={track.id} value={rating} onChange={handleRating} />
 
       {/* Duration */}
-      <div className="w-12 text-right flex-shrink-0">
-        <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(track.duration_seconds)}</span>
+      <div className="w-11 text-right flex-shrink-0">
+        <span className="text-xs text-muted-foreground/70 tabular-nums">{formatDuration(track.duration_seconds)}</span>
       </div>
 
       {/* 3-dot menu */}

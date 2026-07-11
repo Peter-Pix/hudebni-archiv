@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Plus, Search, Disc3, CheckSquare, Square } from "lucide-react";
+import { Plus, Search, Disc3 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import StatsPanel from "@/components/dashboard/StatsPanel";
 import QuickStats from "@/components/dashboard/QuickStats";
 import TrackCard from "@/components/dashboard/TrackCard";
@@ -103,26 +104,23 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-8 space-y-7">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Diskografie</h1>
-          <p className="text-sm text-muted-foreground mt-1">Váš hudební katalog</p>
-        </div>
+      <div className="flex items-end justify-between">
+        <h1 className="text-3xl font-semibold tracking-tight">Katalog</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => { setSelectMode(s => !s); if (selectMode) setSelectedIds(new Set()); }}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors border ${
-              selectMode ? "bg-primary/15 border-primary/40 text-primary" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-card/40"
-            }`}
+            className={cn(
+              "px-3.5 h-9 rounded-full text-sm transition-colors",
+              selectMode ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground"
+            )}
           >
-            {selectMode ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
             {selectMode ? "Hotovo" : "Vybrat"}
           </button>
           <Link
             to="/add"
-            className="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+            className="hidden md:flex items-center gap-2 px-4 h-9 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
           >
             <Plus className="w-4 h-4" />
             Přidat
@@ -138,10 +136,10 @@ export default function Dashboard() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
         <Input
-          placeholder="Hledat skladby, alba, žánry..."
-          className="pl-10 bg-card/30 border-border/50"
+          placeholder="Hledat"
+          className="pl-10 h-11 rounded-xl bg-card/40 border-transparent focus-visible:border-border/50"
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
@@ -150,7 +148,7 @@ export default function Dashboard() {
       {/* Albums */}
       {filteredAlbums.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Alba</h2>
+          <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60 mb-3">Alba</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {filteredAlbums.map(album => (
               <AlbumCard
@@ -166,8 +164,8 @@ export default function Dashboard() {
 
       {/* Singles */}
       <section>
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">
-          Singly {filteredSingles.length > 0 && `(${filteredSingles.length})`}
+        <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60 mb-3">
+          Singly {filteredSingles.length > 0 && `· ${filteredSingles.length}`}
         </h2>
         {filteredSingles.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground">
