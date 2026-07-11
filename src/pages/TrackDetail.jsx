@@ -3,7 +3,7 @@ import TrackAudioSection from "@/components/track/TrackAudioSection";
 import TrackNotes from "@/components/track/TrackNotes";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic, Megaphone, PenLine } from "lucide-react";
+import { ArrowLeft, Music, Activity, Clock, Tag, KeyRound, Pencil, Trash2, Loader2, ListMusic, Megaphone, PenLine, Share2 } from "lucide-react";
 import TrackPromoModal from "@/components/ai/TrackPromoModal";
 import LyricsViewer from "@/components/lyrics/LyricsViewer";
 import TrackSocialSection from "@/components/social/TrackSocialSection";
@@ -12,6 +12,7 @@ import LyricsRatingPanel from "@/components/LyricsRatingPanel";
 import TrackAITool from "@/components/track/TrackAITool";
 import Advisor from "@/components/Advisor.jsx";
 import AddToPlaylistModal from "@/components/playlist/AddToPlaylistModal";
+import ShareSoonModal from "@/components/track/ShareSoonModal";
 import { recordRecent } from "@/lib/recentTracks.js";
 import { Button } from "@/components/ui/button";
 import { formatDuration, formatBpm, getGenreColor } from "@/lib/formatters";
@@ -30,6 +31,7 @@ export default function TrackDetail() {
   const [deleting, setDeleting] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
   const [showPromo, setShowPromo] = useState(false);
+  const [showShare, setShowShare] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -103,6 +105,10 @@ export default function TrackDetail() {
         <Button variant="outline" size="sm" onClick={() => setShowPlaylist(true)}>
           <ListMusic className="w-3.5 h-3.5 mr-2" />
           Do playlistu
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setShowShare(true)}>
+          <Share2 className="w-3.5 h-3.5 mr-2" />
+          Sdílet
         </Button>
         <Button variant="outline" size="sm" onClick={() => navigate(`/track/${track.id}/edit`)}>
           <Pencil className="w-3.5 h-3.5 mr-2" />
@@ -220,6 +226,7 @@ export default function TrackDetail() {
       {showPromo && (
         <TrackPromoModal track={track} onClose={() => setShowPromo(false)} />
       )}
+      <ShareSoonModal open={showShare} onClose={() => setShowShare(false)} />
     </div>
   );
 }
