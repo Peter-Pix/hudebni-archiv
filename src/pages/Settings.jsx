@@ -11,7 +11,7 @@ import { useAI } from "@/context/AIContext";
 const PROVIDERS = [
   { id: "auto", label: "Auto", desc: "Vybere podle dostupnosti" },
   { id: "ollama", label: "Ollama Cloud", desc: "Open-source modely" },
-  { id: "gemini", label: "Google Gemini", desc: "Rychlý, výborná čeština" },
+  { id: "gemini", label: "Google Gemini", desc: "Gemini 3 Flash — výchozí, sdílený klíč" },
   { id: "openrouter", label: "OpenRouter", desc: "Stovky modelů, jeden klíč" },
   { id: "base44", label: "Base44 (Claude)", desc: "Nejkvalitnější, kredity" }
 ];
@@ -30,9 +30,8 @@ const OLLAMA_MODELS = {
 };
 
 const GEMINI_MODELS = [
-  { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash — nejrychlejší, výborná čeština ⭐" },
-  { id: "gemini-1.5-pro", label: "Gemini 1.5 Pro — nejkvalitnější" },
-  { id: "gemini-1.5-flash", label: "Gemini 1.5 Flash" },
+  { id: "gemini-3-flash-preview", label: "Gemini 3 Flash Preview — výchozí, rychlý, výborná čeština ⭐" },
+  { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash — rychlý" },
 ];
 
 const BASE44_MODELS = [
@@ -137,7 +136,7 @@ export default function Settings() {
       <div className="mb-6 bg-primary/5 border border-primary/20 rounded-xl p-3 flex items-start gap-2.5">
         <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
         <p className="text-xs text-foreground/80 leading-relaxed">
-          <strong>Pro nejlepší výsledky v češtině doporučujeme:</strong> Gemini 2.0 Flash (rychlost) nebo Claude Sonnet (kvalita).
+          <strong>Výchozí:</strong> Gemini 3 Flash Preview (rychlý, výborná čeština, nejnižší náklady). Pro nejvyšší kvalitu Claude Sonnet.
         </p>
       </div>
 
@@ -166,11 +165,10 @@ export default function Settings() {
           <div className="space-y-2 bg-card/40 border border-border/50 rounded-xl p-4 text-xs text-muted-foreground">
             <p>Billy vybere providera podle toho, co je dostupné:</p>
             <ol className="list-decimal list-inside space-y-0.5 ml-1">
-              <li>Gemini (pokud máš API klíč níže)</li>
+              <li>Gemini 3 Flash Preview (výchozí, sdílený klíč)</li>
               <li>Ollama Cloud (pokud máš API klíč níže)</li>
               <li>Base44 / Claude (fallback, používá kredity)</li>
             </ol>
-            <p className="pt-1">Klíče zadej v sekcích konkrétních providerů — Auto je pak použije.</p>
           </div>
         )}
 
@@ -244,15 +242,9 @@ export default function Settings() {
 
         {draft.provider === "gemini" && (
           <div className="space-y-3 bg-card/40 border border-border/50 rounded-xl p-4">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">API klíč</label>
-              <Input
-                type="password"
-                value={draft.geminiApiKey}
-                onChange={(e) => setField("geminiApiKey", e.target.value)}
-                placeholder="AIza..."
-              />
-            </div>
+            <p className="text-xs text-muted-foreground">
+              API klíč je sdílený na serveru (secrets) — stačí vybrat model. Gemini 3 Flash Preview je výchozí a nejlevnější.
+            </p>
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Model</label>
               <Select value={draft.geminiModel} onValueChange={v => setField("geminiModel", v)}>

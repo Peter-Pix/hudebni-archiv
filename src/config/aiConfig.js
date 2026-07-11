@@ -1,10 +1,10 @@
 const DEFAULT_CONFIG = {
-  provider: "auto",
+  provider: "gemini",
   ollamaApiKey: "c1da7756dac84ffe8cec1ea02486a407.QL0nNODUrOIa2yEW_DXJP2HN",
   ollamaModel: "qwen2.5:72b",
   ollamaBaseUrl: "https://ollama.com/api/chat",
+  geminiModel: "gemini-3-flash-preview",
   geminiApiKey: "",
-  geminiModel: "gemini-2.5-flash",
   base44Model: "claude_sonnet_4_6",
   openrouterModel: "openrouter/auto",
 };
@@ -32,18 +32,27 @@ async function fetchWithTimeout(url, options, timeoutMs = 30000) {
   }
 }
 
-function resolveAutoProvider(config) {
-  // Priority: Base44 (always available via integration) → Gemini (if key) → Ollama (if key).
-  if (config.geminiApiKey) return "gemini";
-  if (config.ollamaApiKey) return "ollama";
-  return "base44";
+function resolveAutoProvider() {
+  // Gemini je výchozí sdílený provider (klíč na serveru vždy nastavený).
+  return "gemini";
 }
 
 export async function aiChat(systemPrompt, userMessage) {
   const config = getAIConfig();
-  const provider = config.provider === "auto" ? resolveAutoProvider(config) : config.provider;
+  const provider = config.provider === "auto" ? resolveAutoProvider() : config.provider;
 
   try {
+    if (provider === "gemini") {
+      const { base44 } = await import("@/api/base44Client");
+      const res = await base44.functions.invoke("geminiProxy", {
+        model: config.geminiModel,
+        systemPrompt,
+        userMessage
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data?.content || "";
+    }
+
     if (provider === "ollama") {
       const { base44 } = await import("@/api/base44Client");
       const res = await base44.functions.invoke("ollamaProxy", {
@@ -55,19 +64,6 @@ export async function aiChat(systemPrompt, userMessage) {
       });
       if (res.data?.error) throw new Error(res.data.error);
       return res.data?.content || "";
-    }
-
-    if (provider === "gemini") {
-      const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${config.geminiModel}:generateContent?key=${config.geminiApiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ parts: [{ text: userMessage }] }]
-        })
-      });
-      const data = await res.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
     }
 
     if (provider === "openrouter") {
@@ -97,3 +93,5 @@ export async function aiChat(systemPrompt, userMessage) {
   }
   return "";
 }
+
+export { fetchWithTimeout };

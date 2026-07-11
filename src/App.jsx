@@ -22,6 +22,7 @@ import LyricStudio from './pages/LyricStudio';
 import SocialStudio from './pages/SocialStudio';
 import Manager from './pages/Manager';
 import ReleaseCalendar from './pages/ReleaseCalendar.jsx';
+import Pricing from './pages/Pricing';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -62,6 +63,7 @@ const AuthenticatedApp = () => {
         <Route path="/social-studio" element={<SocialStudio />} />
         <Route path="/manager" element={<Manager />} />
         <Route path="/calendar" element={<ReleaseCalendar />} />
+        <Route path="/pricing" element={<Pricing />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>
