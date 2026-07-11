@@ -30,6 +30,7 @@ export default function Pricing() {
   const [counter, setCounter] = useState(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(null);
+  const [checkoutMsg, setCheckoutMsg] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -45,6 +46,12 @@ export default function Pricing() {
     })();
   }, []);
 
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("checkout");
+    if (p === "success") setCheckoutMsg("Děkujeme! Tvůj plán je nyní aktivní.");
+    if (p === "cancelled") setCheckoutMsg("Platba byla zrušena — plán se nezměnil.");
+  }, []);
+
   const current = tierForUser(user);
   const unlimited = isUnlimited(user);
   const today = new Date().toISOString().slice(0, 10);
@@ -52,9 +59,24 @@ export default function Pricing() {
   const dailyUsed = counter && counter.daily_date === today ? counter.daily_count : 0;
   const monthlyUsed = counter && counter.monthly_date === thisMonth ? counter.monthly_count : 0;
 
-  function handleUpgrade(id) {
+  async function handleUpgrade(id) {
+    if (window.self !== window.top) {
+      alert("Platby fungují pouze ve zveřejněné aplikaci. Otevři aplikaci v nové záložce a zkuste to znovu.");
+      return;
+    }
     setPending(id);
-    setTimeout(() => setPending(null), 4000);
+    try {
+      const res = await base44.functions.invoke("stripeCheckout", { tier: id, cycle: annual ? "annual" : "monthly" });
+      if (res.data?.url) {
+        window.location.href = res.data.url;
+      } else {
+        alert(res.data?.error || "Platba se nezdařila. Zkuste to prosím znovu.");
+        setPending(null);
+      }
+    } catch (e) {
+      alert(e.message || "Platba se nezdařila. Zkuste to prosím znovu.");
+      setPending(null);
+    }
   }
 
   function priceLabel(tier) {
@@ -73,6 +95,12 @@ export default function Pricing() {
       <p className="text-sm text-muted-foreground mb-6">
         AI nástroje pro tvou hudbu — s limity, které chrání sdílený klíč a dávají smysl.
       </p>
+
+      {checkoutMsg && (
+        <div className={cn("mb-6 rounded-2xl border p-4 text-sm", checkoutMsg.includes("zrušena") ? "border-destructive/30 bg-destructive/5 text-destructive" : "border-primary/30 bg-primary/5 text-primary")}>
+          {checkoutMsg}
+        </div>
+      )}
 
       <div className="flex items-center gap-2 mb-6">
         <button
@@ -158,7 +186,7 @@ export default function Pricing() {
                   onClick={() => handleUpgrade(id)}
                   disabled={pending === id}
                 >
-                  {pending === id ? "Platby brzy spuštěny" : `Přejít na ${tier.name}`}
+                  {pending === id ? "Přesměrovávám…" : `Přejít na ${tier.name}`}
                 </Button>
               )}
             </div>
