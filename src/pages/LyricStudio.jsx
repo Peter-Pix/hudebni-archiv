@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Save, Loader2, PanelRightClose, PanelRightOpen, Check } from "lucide-react";
+import { ArrowLeft, Save, Loader2, PanelRightClose, PanelRightOpen, Check, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { parseSections, sectionsToText, relabelSections } from "@/utils/sectionParser";
@@ -10,6 +10,11 @@ import SectionEditor from "@/components/studio/SectionEditor";
 import AIAssistantPanel from "@/components/studio/AIAssistantPanel";
 import Advisor from "@/components/Advisor.jsx";
 import UndoButton from "@/components/ai/UndoButton";
+import TrackPickerModal from "@/components/studio/TrackPickerModal";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import { useHistory } from "@/hooks/useHistory";
 import { recordRecent } from "@/lib/recentTracks.js";
 import { cn } from "@/lib/utils";
@@ -29,26 +34,40 @@ export default function LyricStudio() {
   const [unsavedChanges, setUnsavedChanges] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(true);
   const [selection, setSelection] = useState(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirmPick, setConfirmPick] = useState(null);
   const history = useHistory(30);
 
-  // Load track
+  // Load track (resets state when switching between songs)
   useEffect(() => {
+    setUnsavedChanges(false);
+    setSelection(null);
+    history.clear();
     if (isNew) {
+      setTrack(null);
       setTitle("Nový text");
+      setSections([{ type: "Sloka", label: "Sloka 1", text: "" }]);
+      setActiveIndex(0);
       return;
     }
+    setLoading(true);
     (async () => {
       const tracks = await base44.entities.Track.filter({ id: trackId });
       if (tracks.length > 0) {
         const t = tracks[0];
         setTrack(t);
         setTitle(t.title);
-        const parsed = parseSections(t.lyrics || "");
-        setSections(parsed);
+        setSections(parseSections(t.lyrics || ""));
+        setActiveIndex(0);
         recordRecent(t.id, t.title, "track");
+      } else {
+        setTrack(null);
+        setTitle("");
+        setSections([{ type: "Sloka", label: "Sloka 1", text: "" }]);
       }
       setLoading(false);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackId, isNew]);
 
   const activeSection = sections[activeIndex] || sections[0];
@@ -154,6 +173,26 @@ export default function LyricStudio() {
     markChanged();
   }
 
+  function openPicker() {
+    setPickerOpen(true);
+  }
+
+  function handlePick(t) {
+    setPickerOpen(false);
+    if (t.id === track?.id) return;
+    if (unsavedChanges) {
+      setConfirmPick(t);
+    } else {
+      navigate(`/lyric-studio/${t.id}`);
+    }
+  }
+
+  function confirmSwitch() {
+    const t = confirmPick;
+    setConfirmPick(null);
+    if (t) navigate(`/lyric-studio/${t.id}`);
+  }
+
   async function handleSave() {
     if (!title.trim()) return;
     setSaving(true);
@@ -219,6 +258,15 @@ export default function LyricStudio() {
               }
             </p>
           </div>
+
+          <button
+            onClick={openPicker}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 rounded-md hover:bg-muted/40"
+            title="Načíst z katalogu"
+          >
+            <Music className="w-4 h-4" />
+            <span className="hidden md:inline">Načíst z katalogu</span>
+          </button>
 
           <UndoButton
             onUndo={undo}
@@ -288,6 +336,30 @@ export default function LyricStudio() {
           )}
         </div>
       </div>
+
+      <TrackPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPick={handlePick}
+        currentTrackId={track?.id}
+      />
+
+      <AlertDialog open={confirmPick !== null} onOpenChange={(o) => !o && setConfirmPick(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Načíst jinou skladbu?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Máš neuložené změny. Načtením „{confirmPick?.title}" je ztratíš.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Zrušit</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmSwitch} className="bg-primary text-primary-foreground hover:bg-primary/90">
+              Načíst
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
