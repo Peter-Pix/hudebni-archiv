@@ -1,12 +1,17 @@
-const DEFAULT_CONFIG = {
-  provider: "gemini",
-  ollamaApiKey: "c1da7756dac84ffe8cec1ea02486a407.QL0nNODUrOIa2yEW_DXJP2HN",
-  ollamaModel: "qwen2.5:72b",
-  ollamaBaseUrl: "https://ollama.com/api/chat",
-  geminiModel: "gemini-3-flash-preview",
-  base44Model: "claude_sonnet_4_6",
-  openrouterModel: "openrouter/auto",
-};
+const DEFAULT_MODEL = "gemini-3-flash-preview";
+
+// Kurátorvý seznam modelů pro UI (routing je automatický podle ID modelu).
+// Ollama modely se načítají dynamicky v Settings — zde nejsou staticky.
+const MODELS = [
+  { id: "gemini-3-flash-preview", label: "Gemini 3 Flash Preview", note: "Výchozí — rychlý, výborná čeština", group: "Doporučené" },
+  { id: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4", note: "Nejkvalitnější čeština", group: "Nejvyšší kvalita" },
+  { id: "deepseek/deepseek-chat", label: "DeepSeek Chat", note: "Kvalitní, levný", group: "Nejvyšší kvalita" },
+  { id: "deepseek/deepseek-r1", label: "DeepSeek R1", note: "Uvažující model", group: "Nejvyšší kvalita" },
+  { id: "openai/gpt-4o-mini", label: "GPT-4o mini", note: "Rychlý, levný", group: "Rychlé a levné" },
+  { id: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B", note: "Zdarma, občas omezený", group: "Zdarma" },
+];
+
+const DEFAULT_CONFIG = { model: DEFAULT_MODEL };
 
 export function getAIConfig() {
   try {
@@ -21,64 +26,29 @@ export function saveAIConfig(config) {
   localStorage.setItem("ai_config", JSON.stringify(config));
 }
 
-function resolveAutoProvider() {
-  // Gemini je výchozí sdílený provider (klíč na serveru vždy nastavený).
-  return "gemini";
+export { MODELS, DEFAULT_MODEL };
+
+// Routing podle ID: gemini-* → Gemini API, *.*/* → OpenRouter, ostatní → Ollama.
+function proxyForModel(id) {
+  if (!id) return "geminiProxy";
+  if (id.startsWith("gemini-")) return "geminiProxy";
+  if (id.includes("/")) return "openrouterProxy";
+  return "ollamaProxy";
 }
 
 export async function aiChat(systemPrompt, userMessage) {
   const config = getAIConfig();
-  const provider = config.provider === "auto" ? resolveAutoProvider() : config.provider;
-
+  const { base44 } = await import("@/api/base44Client");
   try {
-    if (provider === "gemini") {
-      const { base44 } = await import("@/api/base44Client");
-      const res = await base44.functions.invoke("geminiProxy", {
-        model: config.geminiModel,
-        systemPrompt,
-        userMessage
-      });
-      if (res.data?.error) throw new Error(res.data.error);
-      return res.data?.content || "";
-    }
-
-    if (provider === "ollama") {
-      const { base44 } = await import("@/api/base44Client");
-      const res = await base44.functions.invoke("ollamaProxy", {
-        apiKey: config.ollamaApiKey,
-        model: config.ollamaModel,
-        baseUrl: config.ollamaBaseUrl,
-        systemPrompt,
-        userMessage
-      });
-      if (res.data?.error) throw new Error(res.data.error);
-      return res.data?.content || "";
-    }
-
-    if (provider === "openrouter") {
-      const { base44 } = await import("@/api/base44Client");
-      const res = await base44.functions.invoke("openrouterProxy", {
-        model: config.openrouterModel,
-        systemPrompt,
-        userMessage
-      });
-      if (res.data?.error) throw new Error(res.data.error);
-      return res.data?.content || "";
-    }
-
-    if (provider === "base44") {
-      const { base44 } = await import("@/api/base44Client");
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `${systemPrompt}\n\n---\n\n${userMessage}`,
-        model: config.base44Model || "claude_sonnet_4_6"
-      });
-      return typeof result === "string" ? result : (result?.text || "");
-    }
+    const res = await base44.functions.invoke(proxyForModel(config.model), {
+      model: config.model,
+      systemPrompt,
+      userMessage,
+    });
+    if (res.data?.error) throw new Error(res.data.error);
+    return res.data?.content || "";
   } catch (err) {
-    if (err.name === "AbortError") {
-      throw new Error("Požadavek vypršel — zkuste znovu");
-    }
+    if (err.name === "AbortError") throw new Error("Požadavek vypršel — zkuste znovu");
     throw err;
   }
-  return "";
 }

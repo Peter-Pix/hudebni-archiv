@@ -6,6 +6,8 @@ const TIER_LIMITS = {
   pro: { daily: 200, monthly: 5000 }
 };
 
+const OLLAMA_URL = 'https://ollama.com/api/chat';
+
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 function monthStr() { return new Date().toISOString().slice(0, 7); }
 
@@ -54,39 +56,16 @@ async function increment(base44, c, inT, outT) {
   });
 }
 
-function safeOllamaUrl(raw) {
-  let u;
-  try { u = new URL(raw); } catch { throw new Error('Invalid baseUrl'); }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('baseUrl must use http or https');
-  if (u.username || u.password) throw new Error('baseUrl must not contain credentials');
-  const host = u.hostname.toLowerCase();
-  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (v4) {
-    const a = Number(v4[1]); const b = Number(v4[2]);
-    if (a === 0 || a === 10 || a === 127 || a >= 224 ||
-        (a === 169 && b === 254) ||
-        (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168) ||
-        (a === 100 && b >= 64 && b <= 127)) {
-      throw new Error('baseUrl host is not allowed');
-    }
-  } else if (host.includes(':')) {
-    if (/^(\[)?(::1|0:0:0:0:0:0:0:0|fc|fd|fe80)/i.test(host)) throw new Error('baseUrl host is not allowed');
-  } else if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
-    throw new Error('baseUrl host is not allowed');
-  }
-  return u.href;
-}
-
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { apiKey, model, systemPrompt, userMessage, baseUrl } = await req.json();
+    const apiKey = Deno.env.get('OLLAMA_API_KEY');
+    if (!apiKey) return Response.json({ error: 'OLLAMA_API_KEY není nastavený v secrets' }, { status: 500 });
 
-    if (!apiKey) return Response.json({ error: 'Missing API key' }, { status: 400 });
+    const { model, systemPrompt, userMessage } = await req.json();
 
     const c = await getCounter(base44, user);
     const blocked = checkLimits(c, user);
@@ -94,11 +73,8 @@ Deno.serve(async (req) => {
       return Response.json({ error: `Dosažen ${blocked.scope} limit AI volání (${blocked.used}/${blocked.limit}). Zkuste to zítra nebo přejděte na vyšší plán v Plánech.` }, { status: 429 });
     }
 
-    const url = safeOllamaUrl(baseUrl || 'https://ollama.com/api/chat');
-
-    const ollamaRes = await fetch(url, {
+    const ollamaRes = await fetch(OLLAMA_URL, {
       method: 'POST',
-      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`

@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, RefreshCw, Crown, ShieldCheck, Loader2, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, RefreshCw, Crown, ShieldCheck, Loader2, AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 const TIER_LABEL = { free: "Free", hobby: "Hobby", pro: "Pro" };
 
@@ -58,6 +59,14 @@ export default function Admin() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  async function changeTier(userId, tier) {
+    try {
+      const res = await base44.functions.invoke("adminSetTier", { targetUserId: userId, tier });
+      if (res.data?.error) throw new Error(res.data.error);
+      setData(d => d ? { ...d, rows: d.rows.map(r => r.id === userId ? { ...r, tier } : r) } : d);
+    } catch (e) { setError(e.message || String(e)); }
+  }
 
   if (forbidden) {
     return (
@@ -129,10 +138,23 @@ export default function Admin() {
                       <p className="text-xs text-muted-foreground truncate max-w-[180px]">{r.email || ""}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={cn("inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full", r.role === "admin" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
-                        {r.role === "admin" && <Crown className="w-3 h-3" />}
-                        {r.role === "admin" ? "Admin" : TIER_LABEL[r.tier] || "Free"}
-                      </span>
+                      {r.role === "admin" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+                          <Crown className="w-3 h-3" /> Admin
+                        </span>
+                      ) : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 transition-colors">
+                            {TIER_LABEL[r.tier] || "Free"}
+                            <ChevronDown className="w-3 h-3 opacity-60" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuItem onClick={() => changeTier(r.id, "free")}>Free</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => changeTier(r.id, "hobby")}>Hobby</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => changeTier(r.id, "pro")}>Pro</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                     </td>
                     <td className="px-4 py-3"><MiniBar used={r.dailyUsed} limit={r.dailyLimit} unlimited={r.unlimited} /></td>
                     <td className="px-4 py-3"><MiniBar used={r.monthlyUsed} limit={r.monthlyLimit} unlimited={r.unlimited} /></td>
