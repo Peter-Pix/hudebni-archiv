@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { ListMusic, Plus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import SurfaceCard from "@/components/ui/surface-card";
 
 export default function Playlists() {
   const navigate = useNavigate();
@@ -48,12 +49,9 @@ export default function Playlists() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Playlisty</h1>
-          <p className="text-sm text-muted-foreground mt-1">Sestavy pro plánování vystoupení</p>
-        </div>
-        <Button size="sm" onClick={() => setShowForm(v => !v)}>
+      <div className="flex items-end justify-between mb-7">
+        <h1 className="text-3xl font-semibold tracking-tight">Playlisty</h1>
+        <Button size="sm" onClick={() => setShowForm(v => !v)} className="rounded-full h-9">
           <Plus className="w-4 h-4 mr-1.5" />
           Nový playlist
         </Button>
@@ -84,10 +82,12 @@ export default function Playlists() {
       ) : (
         <div className="space-y-2">
           {playlists.map(pl => (
-            <Link
+            <SurfaceCard
               key={pl.id}
+              as={Link}
+              interactive
               to={`/playlist/${pl.id}`}
-              className="group flex items-center gap-4 p-4 rounded-xl bg-card/40 border border-border/40 hover:border-primary/30 hover:bg-card/70 transition-all duration-200"
+              className="group flex items-center gap-4"
             >
               <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {pl.cover_image
@@ -105,7 +105,7 @@ export default function Playlists() {
               >
                 <Trash2 className="w-4 h-4" />
               </button>
-            </Link>
+            </SurfaceCard>
           ))}
         </div>
       )}

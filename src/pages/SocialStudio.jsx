@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Megaphone } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PostGeneratorTab from "@/components/social/PostGeneratorTab";
 import CampaignsTab from "@/components/social/CampaignsTab";
@@ -19,14 +18,9 @@ export default function SocialStudio() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 relative">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center">
-          <Megaphone className="w-5 h-5 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Social Studio</h1>
-          <p className="text-xs text-muted-foreground">AI-powered tvorba obsahu pro sociální sítě</p>
-        </div>
+      <div className="mb-6">
+        <h1 className="text-3xl font-semibold tracking-tight">Social Studio</h1>
+        <p className="text-sm text-muted-foreground/70 mt-1">AI tvorba obsahu pro sociální sítě</p>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>

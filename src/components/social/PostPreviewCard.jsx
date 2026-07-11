@@ -3,6 +3,7 @@ import { X, Plus } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import SurfaceCard from "@/components/ui/surface-card";
 import { PLATFORMS } from "@/lib/agents/socialAgents";
 
 export default function PostPreviewCard({ platform, caption, setCaption, hashtags, setHashtags, callToAction }) {
@@ -22,7 +23,7 @@ export default function PostPreviewCard({ platform, caption, setCaption, hashtag
   }
 
   return (
-    <div className="bg-card/40 border border-border/50 rounded-xl p-4 space-y-3">
+    <SurfaceCard className="space-y-3">
       {/* Mock header */}
       <div className="flex items-center gap-2 pb-3 border-b border-border/30">
         <div className={cn("w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold", platformInfo?.color)}>
@@ -77,6 +78,6 @@ export default function PostPreviewCard({ platform, caption, setCaption, hashtag
           <p className="text-xs text-foreground/80">{callToAction}</p>
         </div>
       )}
-    </div>
+    </SurfaceCard>
   );
 }

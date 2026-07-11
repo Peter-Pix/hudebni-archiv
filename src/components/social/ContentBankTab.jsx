@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import SurfaceCard from "@/components/ui/surface-card";
 import { PLATFORMS } from "@/lib/agents/socialAgents";
 
 const STATUS = [
@@ -135,10 +136,7 @@ export default function ContentBankTab() {
             const status = STATUS.find(s => s.id === p.status) || STATUS[0];
             const isSelected = selected.has(p.id);
             return (
-              <div key={p.id} className={cn(
-                "bg-card/40 border rounded-xl p-3 space-y-2 transition-all",
-                isSelected ? "border-primary/50 ring-1 ring-primary/30" : "border-border/50 hover:border-border"
-              )}>
+              <SurfaceCard key={p.id} selected={isSelected} padded={false} className="p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <input type="checkbox" checked={isSelected} onChange={() => toggleSelect(p.id)} className="accent-primary" />
                   <span className={cn("text-[10px] uppercase px-1.5 py-0.5 rounded border", platform?.color)}>
@@ -180,7 +178,7 @@ export default function ContentBankTab() {
                     </button>
                   </div>
                 )}
-              </div>
+              </SurfaceCard>
             );
           })}
         </div>

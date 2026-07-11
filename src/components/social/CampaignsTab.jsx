@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Plus, Megaphone, ArrowLeft, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import SurfaceCard from "@/components/ui/surface-card";
 import CampaignCreator from "./CampaignCreator";
 import CampaignTimeline from "./CampaignTimeline";
 import CampaignSeriesGenerator from "./CampaignSeriesGenerator";
@@ -47,10 +48,10 @@ export default function CampaignsTab() {
         <button onClick={() => setSelected(null)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-3.5 h-3.5" /> Zpět na seznam
         </button>
-        <div className="bg-card/40 border border-border/50 rounded-xl p-5">
+        <SurfaceCard padded className="p-5">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="text-xl font-bold">{selected.name}</h2>
+              <h2 className="text-xl font-semibold tracking-tight">{selected.name}</h2>
               <p className="text-xs text-muted-foreground mt-1">
                 Vydání: {selected.release_date || "—"} · {selected.duration_weeks} týdnů
               </p>
@@ -61,12 +62,12 @@ export default function CampaignsTab() {
           </div>
           {selected.goal && <p className="text-sm text-foreground/70 italic mb-4">"{selected.goal}"</p>}
           {plan && <CampaignTimeline plan={plan} />}
-        </div>
+        </SurfaceCard>
 
-        <div className="bg-card/40 border border-border/50 rounded-xl p-5">
+        <SurfaceCard padded className="p-5">
           <h3 className="text-sm font-semibold mb-3">Generovat sérii postů</h3>
           <CampaignSeriesGenerator campaign={selected} />
-        </div>
+        </SurfaceCard>
       </div>
     );
   }
@@ -83,7 +84,7 @@ export default function CampaignsTab() {
         <p className="text-xs uppercase tracking-wider text-muted-foreground">
           {campaigns.length} {campaigns.length === 1 ? "kampaň" : campaigns.length < 5 ? "kampaně" : "kampaní"}
         </p>
-        <Button size="sm" onClick={() => setCreating(true)} className="gap-1.5">
+        <Button size="sm" onClick={() => setCreating(true)} className="gap-1.5 rounded-full">
           <Plus className="w-3.5 h-3.5" />
           Nová kampaň
         </Button>
@@ -97,7 +98,7 @@ export default function CampaignsTab() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {campaigns.map(c => (
-            <div key={c.id} className="bg-card/40 border border-border/50 rounded-xl p-4 hover:border-border transition-colors group">
+            <SurfaceCard key={c.id} className="group">
               <button onClick={() => setSelected(c)} className="text-left w-full">
                 <div className="flex items-start justify-between mb-2">
                   <h3 className="text-sm font-semibold flex-1 min-w-0 truncate">{c.name}</h3>
@@ -120,7 +121,7 @@ export default function CampaignsTab() {
               >
                 <Trash2 className="w-3 h-3" /> Smazat
               </button>
-            </div>
+            </SurfaceCard>
           ))}
         </div>
       )}
