@@ -1,9 +1,10 @@
-const DEFAULT_MODEL = "gemini-3-flash-preview";
+const DEFAULT_MODEL = "openai/gpt-5.6-luna";
+const RETIRED_MODELS = ["gemini-3-flash-preview", "gemma3:12b", "gemma3:4b"];
 
 // Kurátorvý seznam modelů pro UI (routing je automatický podle ID modelu).
 // Ollama modely se načítají dynamicky v Settings — zde nejsou staticky.
 const MODELS = [
-  { id: "gemini-3-flash-preview", label: "Gemini 3 Flash Preview", note: "Výchozí — rychlý, výborná čeština", group: "Doporučené" },
+  { id: "openai/gpt-5.6-luna", label: "GPT-5.6 Luna", note: "Výchozí — rychlý, výborná čeština, levný", group: "Doporučené" },
   { id: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4", note: "Nejkvalitnější čeština", group: "Nejvyšší kvalita" },
   { id: "deepseek/deepseek-chat", label: "DeepSeek Chat", note: "Kvalitní, levný", group: "Nejvyšší kvalita" },
   { id: "deepseek/deepseek-r1", label: "DeepSeek R1", note: "Uvažující model", group: "Nejvyšší kvalita" },
@@ -16,7 +17,10 @@ const DEFAULT_CONFIG = { model: DEFAULT_MODEL };
 export function getAIConfig() {
   try {
     const saved = localStorage.getItem("ai_config");
-    return saved ? { ...DEFAULT_CONFIG, ...JSON.parse(saved) } : DEFAULT_CONFIG;
+    if (!saved) return DEFAULT_CONFIG;
+    const parsed = JSON.parse(saved);
+    if (RETIRED_MODELS.includes(parsed.model)) return DEFAULT_CONFIG;
+    return { ...DEFAULT_CONFIG, ...parsed };
   } catch {
     return DEFAULT_CONFIG;
   }
@@ -26,7 +30,7 @@ export function saveAIConfig(config) {
   localStorage.setItem("ai_config", JSON.stringify(config));
 }
 
-export { MODELS, DEFAULT_MODEL };
+export { MODELS, DEFAULT_MODEL, RETIRED_MODELS };
 
 // Routing podle ID: gemini-* → Gemini API, *.*/* → OpenRouter, ostatní → Ollama.
 function proxyForModel(id) {

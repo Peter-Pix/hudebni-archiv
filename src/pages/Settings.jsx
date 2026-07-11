@@ -4,7 +4,7 @@ import { ArrowLeft, Save, CheckCircle2, Loader2, Sparkles, Info } from "lucide-r
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { saveAIConfig, aiChat, MODELS } from "@/config/aiConfig";
+import { saveAIConfig, aiChat, MODELS, RETIRED_MODELS } from "@/config/aiConfig";
 import { useAI } from "@/context/AIContext";
 
 const GROUPS = ["Doporučené", "Nejvyšší kvalita", "Rychlé a levné", "Zdarma", "Open-source"];
@@ -24,7 +24,7 @@ export default function Settings() {
       try {
         const res = await base44.functions.invoke("ollamaModels", {});
         if (cancelled) return;
-        if (!res.data?.error) setOllamaModels(res.data?.models || []);
+        if (!res.data?.error) setOllamaModels((res.data?.models || []).filter(m => !RETIRED_MODELS.includes(m.id)));
       } catch { /* Ollama nedostupné — open-source skupina se nezobrazí */ }
       if (!cancelled) setLoadingOllama(false);
     })();
@@ -74,7 +74,7 @@ export default function Settings() {
       <div className="mb-6 bg-primary/5 border border-primary/20 rounded-xl p-3 flex items-start gap-2.5">
         <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
         <p className="text-xs text-foreground/80 leading-relaxed">
-          <strong>Výchozí:</strong> Gemini 3 Flash Preview (rychlý, výborná čeština, nejnižší náklady). Pro nejvyšší kvalitu zvol Claude 3.5 Sonnet.
+          <strong>Výchozí:</strong> GPT-5.6 Luna (rychlý, výborná čeština, nejnižší náklady). Pro nejvyšší kvalitu zvol Claude Sonnet 4.
         </p>
       </div>
 
