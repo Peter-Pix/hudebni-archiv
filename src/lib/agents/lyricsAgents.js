@@ -1,13 +1,14 @@
 // Additional AI agents for selection-aware lyrics editing.
 // Uses the unified aiChat from aiConfig so user's chosen provider/model is respected.
 import { aiChat } from "@/config/aiConfig";
+import { getActiveSystemPrompt } from "@/config/promptModes";
 
 const SYS_PURE = `Jsi expert na český rap a poezii. Odpovídej VŽDY pouze samotným výstupem bez úvodu, vysvětlení nebo poznámek.`;
 
 // Generate N variants of a replacement for the given selection (line, lines, section, full).
 // scope describes what is being replaced for the prompt.
 export async function generateVariants({ original, scope, instruction, count = 3, context = "" }) {
-  const sys = `${SYS_PURE} Vrať přesně ${count} variant. Každou variantu odděl řádkem '---'. Žádné nadpisy ani číslování.`;
+  const sys = `${getActiveSystemPrompt()}\n\n${SYS_PURE} Vrať přesně ${count} variant. Každou variantu odděl řádkem '---'. Žádné nadpisy ani číslování.`;
   const prompt = `Přepiš následující ${scope}. ${instruction || "Navrhni lepší obraty, zachovej smysl, rytmus a styl."}
 ${context ? `Kontext písně:\n${context.slice(0, 500)}\n\n` : ""}Původní text:
 ${original}`;
@@ -25,14 +26,14 @@ ${original}`;
 
 // Quick AI review of lyrics (returns short critique)
 export async function reviewLyrics(text, context = "") {
-  const sys = `Jsi přísný editor textů pro český rap. Píšeš v 3-5 větách česky. Žádné odrážky, žádné nadpisy. Mluv konkrétně.`;
+  const sys = `${getActiveSystemPrompt()}\n\nJsi přísný editor textů pro český rap. Píšeš v 3-5 větách česky. Žádné odrážky, žádné nadpisy. Mluv konkrétně.`;
   const prompt = `Zhodnoť tento text: co funguje, co ne, jeden konkrétní tip co změnit.${context ? `\nKontext: ${context}` : ""}\n\nText:\n${text}`;
   return await aiChat(sys, prompt);
 }
 
 // Suggest a better phrasing — single best line replacement
 export async function suggestBetterPhrasing(line, context = "") {
-  const sys = SYS_PURE;
+  const sys = `${getActiveSystemPrompt()}\n\n${SYS_PURE}`;
   const prompt = `Navrhni 3 lepší obraty pro tento řádek. Zachovej rytmus a smysl. Každý návrh na nový řádek, bez číslování.${context ? `\nKontext: ${context.slice(0, 300)}` : ""}\n\nŘádek: ${line}`;
   const result = await aiChat(sys, prompt);
   return result

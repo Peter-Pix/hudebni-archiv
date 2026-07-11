@@ -105,29 +105,27 @@ export default function ManagerChat({ tracks, albums, presetMessage, onPresetCon
     setShowHistory(false);
   }
 
+  // Billy se jen krátce pozdraví — žádný AI call, žádné plýtvání tokeny.
+  // První věta má max 5 slov; uživatel pokračuje, až když sám chce.
   useEffect(() => {
     if (greetedRef.current) return;
     if (messages.length > 0) return;
-    if (tracks.length === 0 && albums.length === 0) return;
     greetedRef.current = true;
-    const ai = createAbortableAI();
-    abortRef.current = ai;
-    (async () => {
-      setLoading(true);
-      try {
-        const res = await ai.call(
-          buildSystem(),
-          "Podívej se na katalog a napiš první zprávu. Max 3 věty. Pozdrav a řekni co vidíš jako největší problém nebo příležitost právě teď. Žádné odrážky, žádné nadpisy."
-        );
-        if (res !== null) setMessages([{ role: "billy", text: res || "Yo. Pojďme makat." }]);
-      } catch {
-        setMessages([{ role: "billy", text: "Yo. Pojďme makat — řekni mi, na čem jsi teď." }]);
-      }
-      setLoading(false);
-      abortRef.current = null;
-    })();
+    const greetings = [
+      "Ahoj.",
+      "Jak to jde?",
+      "Jak se dnes cítíš?",
+      "Mám tě nasměrovat?",
+      "Na čem ses zaseknul?",
+      "Co dneska řešíme?",
+      "Tak co, jak jde?",
+      "Na čem makáš?",
+      "Máme něco novýho?",
+      "Co mám na práci?"
+    ];
+    setMessages([{ role: "billy", text: greetings[Math.floor(Math.random() * greetings.length)] }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracks.length, albums.length]);
+  }, []);
 
   useEffect(() => {
     if (presetMessage) {

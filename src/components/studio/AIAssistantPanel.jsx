@@ -11,6 +11,7 @@ import ThinkingIndicator from "@/components/ai/ThinkingIndicator";
 import StopButton from "@/components/ai/StopButton";
 import AIErrorState from "@/components/ai/AIErrorState";
 import VariantPicker from "@/components/ai/VariantPicker";
+import PromptModeSwitcher from "@/components/studio/PromptModeSwitcher";
 
 function RhymeChip({ text }) {
   const [copied, setCopied] = useState(false);
@@ -204,9 +205,12 @@ export default function AIAssistantPanel({ section, allSections, selection, onAp
 
   return (
     <div className="bg-card/30 border border-border/30 rounded-xl p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <Sparkles className="w-4 h-4 text-primary" />
-        <h3 className="text-sm font-semibold">AI Asistent</h3>
+      <div className="space-y-2 mb-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-semibold">AI Asistent</h3>
+        </div>
+        <PromptModeSwitcher />
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
