@@ -14,6 +14,15 @@ import {
 
 export default function TrackAITool({ track, onUpdated }) {
   const [tab, setTab] = useState("spotify");
+  const [data, setData] = useState(() => {
+    try { return track.ai_tool_data ? JSON.parse(track.ai_tool_data) : {}; } catch { return {}; }
+  });
+
+  async function persist(patch) {
+    const merged = { ...data, ...patch };
+    setData(merged);
+    await base44.entities.Track.update(track.id, { ai_tool_data: JSON.stringify(merged) });
+  }
 
   if (!track.lyrics) {
     return (
@@ -54,16 +63,16 @@ export default function TrackAITool({ track, onUpdated }) {
         </TabsList>
 
         <TabsContent value="spotify" className="mt-4">
-          <SpotifyTab track={track} onUpdated={onUpdated} />
+          <SpotifyTab track={track} saved={data.spotify} onSave={v => persist({ spotify: v })} onUpdated={onUpdated} />
         </TabsContent>
         <TabsContent value="polish" className="mt-4">
-          <PolishTab track={track} rating={rating} onUpdated={onUpdated} />
+          <PolishTab track={track} rating={rating} saved={data.polish} onSave={v => persist({ polish: v })} onUpdated={onUpdated} />
         </TabsContent>
         <TabsContent value="structure" className="mt-4">
-          <StructureTab track={track} onUpdated={onUpdated} />
+          <StructureTab track={track} savedProposal={data.structure_proposal} savedApplied={data.structure_applied} onSave={persist} onUpdated={onUpdated} />
         </TabsContent>
         <TabsContent value="plan" className="mt-4">
-          <PlanTab track={track} rating={rating} />
+          <PlanTab track={track} rating={rating} saved={data.plan} onSave={v => persist({ plan: v })} />
         </TabsContent>
       </Tabs>
     </div>
@@ -71,15 +80,16 @@ export default function TrackAITool({ track, onUpdated }) {
 }
 
 /* ---------------- Spotify Format ---------------- */
-function SpotifyTab({ track, onUpdated }) {
+function SpotifyTab({ track, saved, onSave, onUpdated }) {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState(saved || null);
   const [copied, setCopied] = useState(false);
 
   async function run() {
     setLoading(true);
     const out = await formatForSpotify(track.lyrics);
     setResult(out);
+    await onSave(out);
     setLoading(false);
   }
 
@@ -124,15 +134,16 @@ function SpotifyTab({ track, onUpdated }) {
 }
 
 /* ---------------- Polish ---------------- */
-function PolishTab({ track, rating, onUpdated }) {
+function PolishTab({ track, rating, saved, onSave, onUpdated }) {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState(saved || null);
   const [saving, setSaving] = useState(false);
 
   async function run() {
     setLoading(true);
     const out = await polishLyrics(track.lyrics, rating?.weaknesses || []);
     setResult(out);
+    await onSave(out);
     setLoading(false);
   }
 
@@ -174,17 +185,18 @@ function PolishTab({ track, rating, onUpdated }) {
 }
 
 /* ---------------- Structure ---------------- */
-function StructureTab({ track, onUpdated }) {
+function StructureTab({ track, savedProposal, savedApplied, onSave, onUpdated }) {
   const [loading, setLoading] = useState(false);
-  const [proposal, setProposal] = useState(null);
+  const [proposal, setProposal] = useState(savedProposal || null);
   const [applying, setApplying] = useState(false);
-  const [applied, setApplied] = useState(null);
+  const [applied, setApplied] = useState(savedApplied || null);
 
   async function propose() {
     setLoading(true);
     setApplied(null);
     const out = await proposeStructureRewrite(track.lyrics, track.title);
     setProposal(out);
+    await onSave({ structure_proposal: out, structure_applied: null });
     setLoading(false);
   }
 
@@ -193,6 +205,7 @@ function StructureTab({ track, onUpdated }) {
     const rewritten = await applyStructureRewrite(track.lyrics, proposal.proposed_changes, track.title);
     setApplied(rewritten);
     await base44.entities.Track.update(track.id, { lyrics_v2: rewritten });
+    await onSave({ structure_applied: rewritten });
     setApplying(false);
     onUpdated?.();
   }
@@ -263,9 +276,9 @@ function StructureTab({ track, onUpdated }) {
 }
 
 /* ---------------- Completion Plan ---------------- */
-function PlanTab({ track, rating }) {
+function PlanTab({ track, rating, saved, onSave }) {
   const [loading, setLoading] = useState(false);
-  const [plan, setPlan] = useState(null);
+  const [plan, setPlan] = useState(saved || null);
 
   async function run() {
     setLoading(true);
@@ -279,6 +292,7 @@ function PlanTab({ track, rating }) {
       lyricsStatus: track.lyrics_status,
     });
     setPlan(out);
+    await onSave(out);
     setLoading(false);
   }
 

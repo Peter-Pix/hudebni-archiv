@@ -1,10 +1,11 @@
-const DEFAULT_MODEL = "openai/gpt-5.6-luna";
-const RETIRED_MODELS = ["gemini-3-flash-preview", "gemma3:12b", "gemma3:4b"];
+const DEFAULT_MODEL = "deepseek-v4.1-flash";
+const RETIRED_MODELS = ["gemini-3-flash-preview", "gemma3:12b", "gemma3:4b", "deepseek-v4-flash"];
 
 // Kurátorvý seznam modelů pro UI (routing je automatický podle ID modelu).
 // Ollama modely se načítají dynamicky v Settings — zde nejsou staticky.
 const MODELS = [
-  { id: "openai/gpt-5.6-luna", label: "GPT-5.6 Luna", note: "Výchozí — rychlý, výborná čeština, levný", group: "Doporučené" },
+  { id: "deepseek-v4.1-flash", label: "DeepSeek 4.1 Flash", note: "Výchozí — rychlý, výborná čeština, levný", group: "Doporučené" },
+  { id: "openai/gpt-5.6-luna", label: "GPT-5.6 Luna", note: "Rychlý, výborná čeština", group: "Doporučené" },
   { id: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4", note: "Nejkvalitnější čeština", group: "Nejvyšší kvalita" },
   { id: "deepseek/deepseek-chat", label: "DeepSeek Chat", note: "Kvalitní, levný", group: "Nejvyšší kvalita" },
   { id: "deepseek/deepseek-r1", label: "DeepSeek R1", note: "Uvažující model", group: "Nejvyšší kvalita" },

@@ -24,14 +24,21 @@ function CopyBtn({ text }) {
 export default function TrackPromoModal({ track, onClose }) {
   const [platform, setPlatform] = useState("instagram");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
-  const [genImage, setGenImage] = useState(false);
-  const [imageUrl, setImageUrl] = useState(null);
+  const [data, setData] = useState(() => {
+    try { return track.ai_tool_data ? JSON.parse(track.ai_tool_data) : {}; } catch { return {}; }
+  });
   const [genImageLoading, setGenImageLoading] = useState(false);
+  const result = data.promo?.[platform] || null;
+  const imageUrl = data.promo_image || null;
+
+  async function persist(patch) {
+    const merged = { ...data, ...patch };
+    setData(merged);
+    await base44.entities.Track.update(track.id, { ai_tool_data: JSON.stringify(merged) });
+  }
 
   async function generate() {
     setLoading(true);
-    setResult(null);
     const res = await base44.integrations.Core.InvokeLLM({
       prompt: `Jsi expert na hudební marketing a sociální sítě. Vytvoř promo materiály pro skladbu na platformu ${platform}.
 
@@ -53,7 +60,7 @@ Vytvoř: caption, 3 různé varianty popisků (kratší, delší, emotivní), re
         }
       }
     });
-    setResult(res);
+    await persist({ promo: { ...(data.promo || {}), [platform]: res } });
     setLoading(false);
   }
 
@@ -63,7 +70,7 @@ Vytvoř: caption, 3 různé varianty popisků (kratší, delší, emotivní), re
       prompt: `Music single cover art for a song called "${track.title}". Genre: ${(track.genre || []).join(', ') || 'electronic'}. Dark, moody, artistic, high quality album artwork, modern aesthetic, no text.`,
       existing_image_urls: track.cover_image ? [track.cover_image] : undefined
     });
-    setImageUrl(res.url);
+    await persist({ promo_image: res.url });
     setGenImageLoading(false);
   }
 
@@ -83,7 +90,7 @@ Vytvoř: caption, 3 různé varianty popisků (kratší, delší, emotivní), re
           {/* Platform picker */}
           <div className="flex gap-2 flex-wrap">
             {PLATFORMS.map(p => (
-              <button key={p.key} onClick={() => { setPlatform(p.key); setResult(null); }}
+              <button key={p.key} onClick={() => setPlatform(p.key)}
                 className={cn("text-xs px-3 py-1.5 rounded-full border transition-colors",
                   platform === p.key ? "bg-primary/20 border-primary/40 text-primary" : "border-border/50 text-muted-foreground hover:text-foreground")}>
                 {p.label}

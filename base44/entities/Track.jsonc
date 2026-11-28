@@ -87,6 +87,10 @@
       "type": "string",
       "title": "Lyrics AI Notes (JSON)"
     },
+    "ai_tool_data": {
+      "type": "string",
+      "title": "AI n\u00e1stroje (JSON)"
+    },
     "track_status": {
       "type": "string",
       "enum": [
