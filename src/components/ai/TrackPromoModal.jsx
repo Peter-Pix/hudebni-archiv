@@ -39,38 +39,22 @@ export default function TrackPromoModal({ track, onClose }) {
 
   async function generate() {
     setLoading(true);
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Jsi expert na hudební marketing a sociální sítě. Vytvoř promo materiály pro skladbu na platformu ${platform}.
-
-Skladba: "${track.title}"
-BPM: ${track.bpm || 'neznámé'}
-Tónina: ${track.key || 'neznámá'}
-Žánr: ${(track.genre || []).join(', ') || 'neznámý'}
-Úryvek textu: ${(track.lyrics || '').slice(0, 500) || '(bez textu)'}
-
-Vytvoř: caption, 3 různé varianty popisků (kratší, delší, emotivní), relevantní hashtags (15–20), nejlepší čas pro publikování, a tip na vizuál/video. Odpovídej česky.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          captions: { type: "array", items: { type: "object", properties: { label: { type: "string" }, text: { type: "string" } } } },
-          hashtags: { type: "array", items: { type: "string" } },
-          best_time: { type: "string" },
-          visual_tip: { type: "string" },
-          strategy_note: { type: "string" }
-        }
-      }
+    const res = await base44.functions.invoke("trackPromo", {
+      operation: "text",
+      platform,
+      track: { title: track.title, bpm: track.bpm, key: track.key, genre: track.genre || [], lyrics: track.lyrics || "" },
     });
-    await persist({ promo: { ...(data.promo || {}), [platform]: res } });
+    await persist({ promo: { ...(data.promo || {}), [platform]: res.data } });
     setLoading(false);
   }
 
   async function generateCoverImage() {
     setGenImageLoading(true);
-    const res = await base44.integrations.Core.GenerateImage({
-      prompt: `Music single cover art for a song called "${track.title}". Genre: ${(track.genre || []).join(', ') || 'electronic'}. Dark, moody, artistic, high quality album artwork, modern aesthetic, no text.`,
-      existing_image_urls: track.cover_image ? [track.cover_image] : undefined
+    const res = await base44.functions.invoke("trackPromo", {
+      operation: "image",
+      track: { title: track.title, genre: track.genre || [], cover_image: track.cover_image || "" },
     });
-    await persist({ promo_image: res.url });
+    await persist({ promo_image: res.data.url });
     setGenImageLoading(false);
   }
 

@@ -28,46 +28,8 @@ export default function MoodAnalysis({ lyrics }) {
 
   async function analyze() {
     setLoading(true);
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Analyzuj emocionální náboj textu písně. Pro každou sekci (verse, chorus, bridge apod.) urči dominantní náladu a její intenzitu (0–10).
-Doporuč také 3–4 vhodné barvy pro promo materiály na základě celkového emočního náboje.
-
-Text:
-${lyrics.slice(0, 2000)}
-
-Odpovídej česky.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          sections: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                name: { type: "string" },
-                mood: { type: "string" },
-                intensity: { type: "number" },
-                note: { type: "string" }
-              }
-            }
-          },
-          overall_mood: { type: "string" },
-          promo_colors: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                hex: { type: "string" },
-                name: { type: "string" },
-                reason: { type: "string" }
-              }
-            }
-          },
-          mood_summary: { type: "string" }
-        }
-      }
-    });
-    setResult(res);
+    const res = await base44.functions.invoke("lyricsMood", { lyrics });
+    setResult(res.data);
     setLoading(false);
   }
 

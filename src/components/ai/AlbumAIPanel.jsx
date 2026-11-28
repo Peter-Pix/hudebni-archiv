@@ -42,89 +42,41 @@ export default function AlbumAIPanel({ album, tracks, onClose }) {
     });
   }
 
-  const lyricsContext = tracks.slice(0, 3).map(t => (t.lyrics || '').slice(0, 300)).filter(Boolean).join('\n---\n');
-  const genreList = [...new Set(tracks.flatMap(t => t.genre || []))].join(', ');
+
+  async function runAlbumAi(operation, extra = {}) {
+    const res = await base44.functions.invoke('albumAi', {
+      operation,
+      album: { title: album.title, release_date: album.release_date || '', cover_image: album.cover_image || '' },
+      tracks: tracks.map(t => ({ title: t.title, bpm: t.bpm, key: t.key, lyrics: t.lyrics || '', genre: t.genre || [] })),
+      ...extra,
+    });
+    return res.data;
+  }
 
   async function generateNames() {
     setLoading(true);
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Jsi hudební A&R konzultant. Navrhni 8 různých nápadů na název pro album.
-
-Stávající název: "${album.title}"
-Žánry: ${genreList || 'neuvedeno'}
-Počet tracků: ${tracks.length}
-Ukázky textů:
-${lyricsContext || '(bez textů)'}
-
-Pro každý návrh uveď krátké odůvodnění. Navrhni různé styly: poetický, úderný, tajemný, jednoduchý, výrazný. Odpovídej česky.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          suggestions: { type: "array", items: { type: "object", properties: { name: { type: "string" }, rationale: { type: "string" }, style: { type: "string" } } } }
-        }
-      }
-    });
+    const res = await runAlbumAi('names');
     saveResult('names', res);
     setLoading(false);
   }
 
   async function generatePromo() {
     setLoading(true);
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Jsi expert na hudební marketing. Vytvoř kompletní promo strategii pro album.
-
-Album: "${album.title}"
-Datum vydání: ${album.release_date || 'neplánováno'}
-Žánry: ${genreList || 'neuvedeno'}
-Počet tracků: ${tracks.length}
-
-Navrhni: pre-release strategii (co dělat 4–6 týdnů před vydáním), release day akce, post-release aktivity, ideální singly k vydání, distribuční strategie, tip na vizuální identitu alba. Odpovídej česky.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          pre_release: { type: "array", items: { type: "string" } },
-          release_day: { type: "array", items: { type: "string" } },
-          post_release: { type: "array", items: { type: "string" } },
-          singles_recommendation: { type: "string" },
-          distribution_tip: { type: "string" },
-          visual_identity: { type: "string" }
-        }
-      }
-    });
+    const res = await runAlbumAi('promo');
     saveResult('promo', res);
     setLoading(false);
   }
 
   async function generateSong() {
     setLoading(true);
-    const style = songStyle.trim() || `styl alba "${album.title}"`;
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Napiš originální píseň v ${style}. 
-Žánry: ${genreList || 'neuvedeno'}
-Referenční texty (pouze pro styl, nikoli kopírování):
-${lyricsContext || '(žádné)'}
-
-Napiš: název písně, intro (pokud sedí), verse 1, chorus, verse 2, chorus, bridge, outro. Použij strukturu [Verse 1], [Chorus] apod. Respondi pouze textem písně v českém nebo anglickém jazyce (dle stylu).`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          title: { type: "string" },
-          lyrics: { type: "string" }
-        }
-      },
-      model: "claude_sonnet_4_6"
-    });
+    const res = await runAlbumAi('song', { style: songStyle.trim() });
     saveResult('song', res);
     setLoading(false);
   }
 
   async function generateCover() {
     setLoading(true);
-    const styleHint = coverStyle.trim() || `${genreList || 'music'} album art`;
-    const res = await base44.integrations.Core.GenerateImage({
-      prompt: `High quality album cover art for "${album.title}". Style: ${styleHint}. Dark moody aesthetic, artistic composition, no text, cinematic lighting, professional album artwork.`,
-      existing_image_urls: album.cover_image ? [album.cover_image] : undefined
-    });
+    const res = await runAlbumAi('cover', { style: coverStyle.trim() });
     setImageUrl(res.url);
     saveResult('cover', res.url);
     setLoading(false);
@@ -132,31 +84,21 @@ Napiš: název písně, intro (pokud sedí), verse 1, chorus, verse 2, chorus, b
 
   async function generateSummary() {
     setLoading(true);
-    const tracklist = tracks.map((t, i) => `${i+1}. ${t.title}${t.bpm ? ` (${Math.round(t.bpm)} BPM)` : ''}${t.key ? `, ${t.key}` : ''}`).join('\n');
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Napiš krátký textový souhrn alba pro tiskovou zprávu a promo materiály.\n\nAlbum: "${album.title}"\nŽánry: ${genreList || 'neuvedeno'}\nPočet tracků: ${tracks.length}\nTracklist:\n${tracklist}\nUkázky textů:\n${lyricsContext || '(bez textů)'}\n\nSouhrn by měl být 2–3 odstavce: hudební styl a nálada, příběh alba, doporučení pro fanoušky. Odpovídej česky.`,
-      response_json_schema: { type: "object", properties: { summary: { type: "string" }, tagline: { type: "string" }, mood_keywords: { type: "array", items: { type: "string" } } } }
-    });
+    const res = await runAlbumAi('summary');
     saveResult('summary', res);
     setLoading(false);
   }
 
   async function generateSocialDesc() {
     setLoading(true);
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Vytvoř popisky skladeb pro sociální sítě na základě analýzy nálady a textů.\n\nAlbum: "${album.title}"\nŽánry: ${genreList}\n\nPro každý track vytvoř krátký popis (1–2 věty) pro Instagram/TikTok bio.\n\nTracky a texty:\n${tracks.map(t => `- "${t.title}": ${(t.lyrics || '').slice(0, 200) || '(bez textu)'}`).join('\n')}\n\nOdpovídej česky.`,
-      response_json_schema: { type: "object", properties: { track_descriptions: { type: "array", items: { type: "object", properties: { title: { type: "string" }, description: { type: "string" }, mood: { type: "string" } } } } } }
-    });
+    const res = await runAlbumAi('social');
     saveResult('social', res);
     setLoading(false);
   }
 
   async function generateVisualStyle() {
     setLoading(true);
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Navrhni vizuální styl pro promo materiály alba na základě nálady hudby a textů.\n\nAlbum: "${album.title}"\nŽánry: ${genreList}\nUkázky textů:\n${lyricsContext || '(bez textů)'}\n\nNavrhni: barevnou paletu (5 konkrétních hex barev), typografický styl, náladu vizuálů, doporučení pro fotky, tip na video styl, referenční umělce/vizuály. Odpovídej česky.`,
-      response_json_schema: { type: "object", properties: { color_palette: { type: "array", items: { type: "string" } }, typography: { type: "string" }, mood_description: { type: "string" }, photo_tips: { type: "array", items: { type: "string" } }, video_style: { type: "string" }, references: { type: "array", items: { type: "string" } } } }
-    });
+    const res = await runAlbumAi('visual');
     saveResult('visual', res);
     setLoading(false);
   }

@@ -125,19 +125,8 @@ export default function LyricsViewer({ track, onUpdate }) {
     setSpellErrors(null);
     setSpellDone(false);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Jsi asistent pro kontrolu textu písní. Zkontroluj následující text písně a najdi překlepy (ne záměrné stylizace jako odstraněná interpunkce, sleng, nebo opakování — jen skutečné překlepy). Vrať pouze pole slov která jsou překlepy.
-
-Text:
-${currentLyrics}`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            typos: { type: "array", items: { type: "string" } }
-          }
-        }
-      });
-      setSpellErrors(result.typos || []);
+      const result = await base44.functions.invoke("lyricsTypos", { lyrics: currentLyrics });
+      setSpellErrors(result.data?.typos || []);
       setSpellDone(true);
     } catch {
       setSpellErrors([]);
