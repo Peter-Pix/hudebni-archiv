@@ -1,0 +1,71 @@
+{
+  "name": "ArtistVoice",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "title": "Kdo je um\u011blec"
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Opakuj\u00edc\u00ed se t\u00e9mata"
+    },
+    "tone": {
+      "type": "string",
+      "title": "T\u00f3n a jazyk"
+    },
+    "signature_phrases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Typick\u00e9 obraty"
+    },
+    "attitude": {
+      "type": "string",
+      "title": "Postoj"
+    },
+    "visual_style": {
+      "type": "string",
+      "title": "Vizu\u00e1ln\u00ed styl"
+    },
+    "avoid": {
+      "type": "string",
+      "title": "\u010cemu se vyhnout"
+    },
+    "tracks_analyzed": {
+      "type": "number",
+      "default": 0,
+      "title": "Analyzovan\u00fdch skladeb"
+    }
+  },
+  "required": [
+    "summary"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

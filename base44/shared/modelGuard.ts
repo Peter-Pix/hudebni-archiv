@@ -1,4 +1,4 @@
-export const MAX_OUTPUT_TOKENS = 2048;
+export const MAX_OUTPUT_TOKENS = 4096;
 
 const GEMINI_RE = /^(?!.*\.\.)gemini-[A-Za-z0-9.-]{1,80}$/;
 const OLLAMA_RE = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,80}(?::[A-Za-z0-9._-]{1,40})?$/;

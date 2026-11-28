@@ -11,6 +11,14 @@ import { analyzeSongContext, generateCaption, generateVideoConcept } from "@/lib
 import VisualGenerator from "./VisualGenerator";
 import SongBriefCard from "./SongBriefCard";
 
+function parseBrief(raw) {
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function PostGeneratorTab({ preselectTrackId }) {
   const [source, setSource] = useState({ type: "track", refId: null, title: "", lyrics: "" });
   const [hook, setHook] = useState("");
@@ -22,12 +30,17 @@ export default function PostGeneratorTab({ preselectTrackId }) {
   const [videoConcept, setVideoConcept] = useState(null);
   const [saved, setSaved] = useState(false);
   const [songBrief, setSongBrief] = useState(null);
+  const [voice, setVoice] = useState(null);
 
   const showVideo = postType === "video_15s" || postType === "reel";
   const canGenerate = hook && source.type;
 
   useEffect(() => {
-    setSongBrief(null);
+    base44.entities.ArtistVoice.list("-created_date", 1).then(items => setVoice(items[0] || null));
+  }, []);
+
+  useEffect(() => {
+    setSongBrief(parseBrief(source.ai_brief));
   }, [source.refId, source.type, source.lyrics]);
 
   async function runGenerate() {
@@ -39,12 +52,16 @@ export default function PostGeneratorTab({ preselectTrackId }) {
     if (!brief && lyrics.trim()) {
       brief = await analyzeSongContext(lyrics, source.title || "Skladba");
       setSongBrief(brief);
+      if (brief && source.type === "track" && source.refId) {
+        await base44.entities.Track.update(source.refId, { ai_brief: JSON.stringify(brief) });
+      }
     }
 
     const context = {
       title: source.title || "Skladba",
       lyrics,
       brief,
+      voice,
       bpm: source.bpm,
       genre: source.genre || [],
     };
@@ -80,6 +97,11 @@ export default function PostGeneratorTab({ preselectTrackId }) {
     <div className="space-y-6">
       <Step n={1} title="Zdroj">
         <SourceSelector value={source} onChange={setSource} preselectTrackId={preselectTrackId} />
+        {!voice && (
+          <p className="text-xs text-muted-foreground/70 mt-3">
+            Charakter umělce ještě není analyzovaný. Udělej to v záložce Umělec a obsah bude znít jako ty.
+          </p>
+        )}
       </Step>
 
       {source.lyrics && (

@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PostGeneratorTab from "@/components/social/PostGeneratorTab";
 import CampaignsTab from "@/components/social/CampaignsTab";
 import ContentBankTab from "@/components/social/ContentBankTab";
+import ArtistVoicePanel from "@/components/social/ArtistVoicePanel";
 import ReleasePlannerWizard from "@/components/planner/ReleasePlannerWizard";
 import Advisor from "@/components/Advisor.jsx";
 
@@ -12,6 +13,7 @@ const TABS = [
   { value: "planner", label: "Plánovač vydání" },
   { value: "campaigns", label: "Kampaně" },
   { value: "bank", label: "Content Bank" },
+  { value: "voice", label: "Umělec" },
 ];
 
 export default function SocialStudio() {
@@ -71,6 +73,10 @@ export default function SocialStudio() {
 
         <TabsContent value="bank">
           <ContentBankTab />
+        </TabsContent>
+
+        <TabsContent value="voice">
+          <ArtistVoicePanel />
         </TabsContent>
       </Tabs>
 

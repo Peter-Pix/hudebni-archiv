@@ -12,6 +12,7 @@ const STEPS = ["setup", "generating", "preview", "saving", "done"];
 export default function ReleasePlannerWizard({ defaultReleaseDate = "", defaultAlbumId = "", onSavedRedirect }) {
   const [albums, setAlbums] = useState([]);
   const [tracks, setTracks] = useState([]);
+  const [voice, setVoice] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Setup state
@@ -35,9 +36,11 @@ export default function ReleasePlannerWizard({ defaultReleaseDate = "", defaultA
     Promise.all([
       base44.entities.Album.list("-created_date"),
       base44.entities.Track.list("-created_date"),
-    ]).then(([a, t]) => {
+      base44.entities.ArtistVoice.list("-created_date", 1),
+    ]).then(([a, t, v]) => {
       setAlbums(a);
       setTracks(t);
+      setVoice(v[0] || null);
       setLoading(false);
     });
   }, []);
@@ -65,6 +68,7 @@ export default function ReleasePlannerWizard({ defaultReleaseDate = "", defaultA
         weeks,
         goal,
         budget,
+        voice,
       });
       if (!rawPlan.posts?.length && !rawPlan.milestones?.length) {
         throw new Error("AI nevrátila plán. Zkus to znovu.");

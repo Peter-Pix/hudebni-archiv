@@ -2,6 +2,7 @@
 // Outputs structured JSON with social posts, milestones, PR actions, and ad allocations
 // spread evenly across the campaign duration.
 import { aiChat } from "@/config/aiConfig";
+import { voiceBlock } from "./socialAgents";
 
 /**
  * Generate a master release plan.
@@ -14,7 +15,7 @@ import { aiChat } from "@/config/aiConfig";
  * @param {string} params.goal         — free-text goal/positioning
  * @param {number} params.budget       — total ad budget (optional)
  */
-export async function generateReleasePlan({ album, tracks, singles, releaseDate, weeks = 8, goal = "", budget = 0 }) {
+export async function generateReleasePlan({ album, tracks, singles, releaseDate, weeks = 8, goal = "", budget = 0, voice = null }) {
   const isAlbum = !!album;
   const subject = isAlbum
     ? `albumu "${album.title}" (${tracks.length} skladeb)`
@@ -35,6 +36,7 @@ PRAVIDLA ROZLOŽENÍ:
 - Milníky: cover reveal (-${Math.floor(weeks * 0.75)}T), pre-save link (-${Math.floor(weeks * 0.5)}T), playlist pitching (-2T), Spotify submit (-${Math.max(weeks - 1, 4)}T).
 - PR: 2-3 pitch akce (blogy, rádia, podcasty) v 1. polovině kampaně.
 - Ads: rozpočet rozděl na 3 fáze (awareness early, conversion mid, retargeting peak).
+- Každý vizuální nápad musí umělec stihnout sám telefonem do 5 minut: žádná technika, herci, lokace ani střih. Rozhoduje vtip a pointa, ne produkce.
 
 JSON SCHEMA:
 {
@@ -75,7 +77,9 @@ JSON SCHEMA:
 
 day_offset = záporné = před release, 0 = release_date, kladné = po release. Posty MUSÍ být seřazené chronologicky a být jich min. ${weeks * 3}, max ${weeks * 5}.`;
 
-  const prompt = `Naplánuj kampaň pro vydání ${subject}.
+  const prompt = `${voiceBlock(voice)}
+
+Naplánuj kampaň pro vydání ${subject}.
 
 Release date: ${releaseDate}
 Délka kampaně: ${weeks} týdnů

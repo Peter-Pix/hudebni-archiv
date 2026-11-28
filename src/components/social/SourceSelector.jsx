@@ -25,7 +25,7 @@ export default function SourceSelector({ value, onChange, preselectTrackId }) {
     if (preselectTrackId && tracks.length > 0 && !value.refId) {
       const t = tracks.find(x => x.id === preselectTrackId);
       if (t) {
-        const newSource = { type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "", bpm: t.bpm, genre: t.genre || [] };
+        const newSource = { type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "", bpm: t.bpm, genre: t.genre || [], ai_brief: t.ai_brief };
         onChange(newSource);
       }
     }
@@ -39,7 +39,7 @@ export default function SourceSelector({ value, onChange, preselectTrackId }) {
   function pickTrack(id) {
     const t = tracks.find(x => x.id === id);
     if (!t) return;
-    onChange({ type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "", bpm: t.bpm, genre: t.genre || [] });
+    onChange({ type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "", bpm: t.bpm, genre: t.genre || [], ai_brief: t.ai_brief });
   }
 
   function pickAlbum(id) {

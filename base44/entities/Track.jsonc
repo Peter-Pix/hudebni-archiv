@@ -91,6 +91,10 @@
       "type": "string",
       "title": "AI n\u00e1stroje (JSON)"
     },
+    "ai_brief": {
+      "type": "string",
+      "title": "AI p\u0159ehled skladby (JSON)"
+    },
     "track_status": {
       "type": "string",
       "enum": [

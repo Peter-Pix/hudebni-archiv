@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Loader2, Sparkles, Save, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,17 @@ export default function CampaignSeriesGenerator({ campaign }) {
   const [loading, setLoading] = useState(false);
   const [series, setSeries] = useState(null);
   const [savedIdx, setSavedIdx] = useState(new Set());
+  const [voice, setVoice] = useState(null);
+
+  useEffect(() => {
+    base44.entities.ArtistVoice.list("-created_date", 1).then(items => setVoice(items[0] || null));
+  }, []);
 
   async function run() {
     setLoading(true);
     setSavedIdx(new Set());
     const hook = campaign.goal || campaign.name;
-    const result = await generatePostSeries(hook, campaign.name, platform, count);
+    const result = await generatePostSeries(hook, campaign.name, platform, count, voice);
     setSeries(result);
     setLoading(false);
   }

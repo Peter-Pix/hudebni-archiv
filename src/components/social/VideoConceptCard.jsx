@@ -18,7 +18,7 @@ export default function VideoConceptCard({ concept }) {
           {concept.scenes.map((s, i) => (
             <div key={i} className="flex gap-3 p-2.5 rounded-lg bg-muted/20 border border-border/20">
               <div className="shrink-0 w-12 text-center">
-                <p className="text-[10px] text-muted-foreground uppercase">Scéna</p>
+                <p className="text-[10px] text-muted-foreground uppercase">Záběr</p>
                 <p className="text-xs font-mono font-bold">{s.seconds}</p>
               </div>
               <div className="flex-1 min-w-0 text-xs space-y-1">
@@ -40,10 +40,18 @@ export default function VideoConceptCard({ concept }) {
         </div>
       )}
 
+      {concept.setup && (
+        <p className="text-xs"><span className="text-muted-foreground">Příprava:</span> {concept.setup}</p>
+      )}
+
       {concept.vibe && (
         <p className="text-xs text-muted-foreground border-l-2 border-border/50 pl-2.5">
           Vibe: {concept.vibe}
         </p>
+      )}
+
+      {concept.why_it_works && (
+        <p className="text-xs text-muted-foreground">{concept.why_it_works}</p>
       )}
     </div>
   );
