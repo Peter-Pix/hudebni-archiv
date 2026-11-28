@@ -1,0 +1,73 @@
+{
+  "name": "ArtistWork",
+  "type": "object",
+  "properties": {
+    "profile_id": {
+      "type": "string",
+      "title": "Profil ID"
+    },
+    "title": {
+      "type": "string",
+      "title": "N\u00e1zev"
+    },
+    "work_type": {
+      "type": "string",
+      "enum": [
+        "single",
+        "album",
+        "ep",
+        "mixtape",
+        "beat",
+        "other"
+      ],
+      "default": "single",
+      "title": "Typ"
+    },
+    "cover_url": {
+      "type": "string",
+      "title": "Obal"
+    },
+    "audio_url": {
+      "type": "string",
+      "title": "Uk\u00e1zka (audio)"
+    },
+    "description": {
+      "type": "string",
+      "title": "Popis"
+    },
+    "release_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Datum vyd\u00e1n\u00ed"
+    },
+    "track_count": {
+      "type": "number",
+      "title": "Po\u010det skladeb"
+    },
+    "order": {
+      "type": "number",
+      "default": 0,
+      "title": "Po\u0159ad\u00ed"
+    },
+    "source_id": {
+      "type": "string",
+      "title": "Zdroj ID"
+    }
+  },
+  "required": [
+    "profile_id",
+    "title"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

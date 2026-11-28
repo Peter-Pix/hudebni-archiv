@@ -1,0 +1,54 @@
+{
+  "name": "ArtistProfile",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "title": "Adresa profilu"
+    },
+    "display_name": {
+      "type": "string",
+      "title": "Jm\u00e9no um\u011blce"
+    },
+    "bio": {
+      "type": "string",
+      "title": "Bio"
+    },
+    "avatar_url": {
+      "type": "string",
+      "title": "Profilovka"
+    },
+    "location": {
+      "type": "string",
+      "title": "Lokace"
+    },
+    "instagram_url": {
+      "type": "string",
+      "title": "Instagram"
+    },
+    "spotify_url": {
+      "type": "string",
+      "title": "Spotify"
+    },
+    "youtube_url": {
+      "type": "string",
+      "title": "YouTube"
+    }
+  },
+  "required": [
+    "slug",
+    "display_name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

@@ -25,6 +25,9 @@ import ReleaseCalendar from './pages/ReleaseCalendar.jsx';
 import Pricing from './pages/Pricing';
 import Admin from './pages/Admin';
 import Landing from './pages/Landing';
+import ArtistProfile from './pages/ArtistProfile';
+import ArtistsDirectory from './pages/ArtistsDirectory';
+import ArtistSettings from './pages/ArtistSettings';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated } = useAuth();
@@ -41,10 +44,12 @@ const AuthenticatedApp = () => {
     return <UserNotRegisteredError />;
   }
 
-  // Visitors who aren't signed in see the public landing page
+  // Visitors who aren't signed in see the public landing page and public artist pages
   if (!isAuthenticated) {
     return (
       <Routes>
+        <Route path="/artist/:slug" element={<ArtistProfile />} />
+        <Route path="/artists" element={<ArtistsDirectory />} />
         <Route path="*" element={<Landing />} />
       </Routes>
     );
@@ -52,6 +57,8 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
+      <Route path="/artist/:slug" element={<ArtistProfile />} />
+      <Route path="/artists" element={<ArtistsDirectory />} />
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/add" element={<AddContent />} />
@@ -70,6 +77,7 @@ const AuthenticatedApp = () => {
         <Route path="/manager" element={<Manager />} />
         <Route path="/calendar" element={<ReleaseCalendar />} />
         <Route path="/pricing" element={<Pricing />} />
+        <Route path="/artist-profile" element={<ArtistSettings />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Sparkles, ArrowRight } from "lucide-react";
@@ -22,6 +23,7 @@ export default function Landing() {
             <a href="#funkce" className="hover:text-foreground transition-colors">Funkce</a>
             <a href="#pripravujeme" className="hover:text-foreground transition-colors">Co připravujeme</a>
             <a href="#ceny" className="hover:text-foreground transition-colors">Ceny</a>
+            <Link to="/artists" className="hover:text-foreground transition-colors">Umělci</Link>
           </nav>
           <Button size="sm" onClick={login} className="ml-auto sm:ml-6">Přihlásit se</Button>
         </div>
