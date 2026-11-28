@@ -1,0 +1,44 @@
+{
+  "name": "CampaignTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "N\u00e1zev \u0161ablony"
+    },
+    "description": {
+      "type": "string",
+      "title": "Popis"
+    },
+    "duration_weeks": {
+      "type": "number",
+      "default": 4,
+      "title": "D\u00e9lka (t\u00fddny)"
+    },
+    "goal": {
+      "type": "string",
+      "title": "C\u00edl"
+    },
+    "campaign_data": {
+      "type": "string",
+      "title": "Pl\u00e1n (JSON)"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

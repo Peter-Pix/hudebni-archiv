@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import CampaignTimeline from "./CampaignTimeline";
+import SaveAsTemplate from "./SaveAsTemplate";
 import { planCampaign } from "@/lib/agents/socialAgents";
 
 export default function CampaignCreator({ onSaved, onCancel }) {
@@ -22,15 +23,33 @@ export default function CampaignCreator({ onSaved, onCancel }) {
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [templates, setTemplates] = useState([]);
+  const [templateId, setTemplateId] = useState("none");
 
   useEffect(() => {
     base44.entities.Track.list("-created_date", 200).then(setTracks);
     base44.entities.Album.list("-created_date", 100).then(setAlbums);
+    base44.entities.CampaignTemplate.list("-created_date").then(setTemplates).catch(() => setTemplates([]));
   }, []);
 
   const sourceTitle =
     sourceType === "track" ? tracks.find(t => t.id === refId)?.title :
     albums.find(a => a.id === refId)?.title;
+
+  function applyTemplate(id) {
+    setTemplateId(id);
+    if (id === "none") return;
+    const t = templates.find(x => x.id === id);
+    if (!t) return;
+    setWeeks(t.duration_weeks || 4);
+    setGoal(t.goal || "");
+    let parsed = null;
+    try { parsed = JSON.parse(t.campaign_data || "null"); } catch { parsed = null; }
+    if (parsed) {
+      setPlan(parsed);
+      if (!name && parsed.campaign_name) setName(parsed.campaign_name);
+    }
+  }
 
   async function generate() {
     if (!sourceTitle || !releaseDate || !goal) return;
@@ -64,6 +83,23 @@ export default function CampaignCreator({ onSaved, onCancel }) {
         <h3 className="text-sm font-semibold">Nová kampaň</h3>
         <button onClick={onCancel} className="text-xs text-muted-foreground hover:text-foreground">Zrušit</button>
       </div>
+
+      {templates.length > 0 && (
+        <div>
+          <Label className="text-xs text-muted-foreground">Začít ze šablony</Label>
+          <Select value={templateId} onValueChange={applyTemplate}>
+            <SelectTrigger className="mt-1.5 bg-card/30 border-border/50">
+              <SelectValue placeholder="Prázdná kampaň" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Prázdná kampaň (od nuly)</SelectItem>
+              {templates.map(t => (
+                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <div>
         <Label className="text-xs text-muted-foreground">Název kampaně</Label>
@@ -125,6 +161,13 @@ export default function CampaignCreator({ onSaved, onCancel }) {
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Uložit kampaň
           </Button>
+          <SaveAsTemplate
+            durationWeeks={weeks}
+            goal={goal}
+            plan={plan}
+            defaultName={plan.campaign_name || ""}
+            onSaved={(t) => setTemplates(prev => [t, ...prev])}
+          />
         </div>
       )}
     </div>

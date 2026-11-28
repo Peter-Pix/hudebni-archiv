@@ -7,6 +7,7 @@ import SurfaceCard from "@/components/ui/surface-card";
 import CampaignCreator from "./CampaignCreator";
 import CampaignTimeline from "./CampaignTimeline";
 import CampaignSeriesGenerator from "./CampaignSeriesGenerator";
+import SaveAsTemplate from "./SaveAsTemplate";
 
 const STATUS_COLORS = {
   planning: "bg-muted/40 text-muted-foreground border-border/50",
@@ -62,6 +63,14 @@ export default function CampaignsTab() {
           </div>
           {selected.goal && <p className="text-sm text-foreground/70 italic mb-4">"{selected.goal}"</p>}
           {plan && <CampaignTimeline plan={plan} />}
+          <div className="pt-4 mt-4 border-t border-border/30">
+            <SaveAsTemplate
+              durationWeeks={selected.duration_weeks}
+              goal={selected.goal}
+              plan={plan}
+              defaultName={`${selected.name} (šablona)`}
+            />
+          </div>
         </SurfaceCard>
 
         <SurfaceCard padded className="p-5">
