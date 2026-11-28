@@ -55,7 +55,6 @@ function contextBlock(context = {}) {
     context.title ? `Skladba: "${context.title}"` : "",
     context.genre?.length ? `Žánr: ${context.genre.join(", ")}` : "",
     context.bpm ? `BPM: ${Math.round(context.bpm)}` : "",
-    `Nálada: ${context.mood || "neutrální"}`,
   ].filter(Boolean).join("\n");
   const lyrics = (context.lyrics || "").slice(0, 6000);
   return `${header}
@@ -85,7 +84,7 @@ Vrať JSON: { "hooks": [{ "text": "...", "reason": "proč funguje a co říká o
 }
 
 // Agent 2: Caption Generator
-export async function generateCaption(hook, platform, postType, mood, context = {}) {
+export async function generateCaption(hook, platform, postType, context = {}) {
   const platformRules = {
     tiktok: "krátký, provokativní, TikTok slang, max 150 znaků pro caption",
     instagram: "poetický, autentický, mid-length, vhodný pro Reels i statiku",
@@ -95,7 +94,7 @@ export async function generateCaption(hook, platform, postType, mood, context = 
   const system = `Jsi copywriter pro hudební umělce. Píšeš v češtině. Přečetl jsi celý text písně a víš, o čem skladba je. Odpovídej POUZE JSON objektem bez dalšího textu.`;
   const prompt = `Vygeneruj post pro ${platform}.
 
-${contextBlock({ ...context, mood })}
+${contextBlock(context)}
 
 Zvolený hook: "${hook}"
 Typ: ${postType} (foto/video/story)
@@ -109,11 +108,11 @@ Hashtags: 5-10 kusů, mix velkých a niche tagů, vztažené k tématu skladby.`
 }
 
 // Agent 3: Video Concept Generator
-export async function generateVideoConcept(hook, trackTitle, mood, context = {}) {
+export async function generateVideoConcept(hook, trackTitle, context = {}) {
   const system = `Jsi kreativní ředitel pro hudební videa na TikTok a Instagram Reels. Přečetl jsi celý text písně a víš, o čem je. Odpovídej POUZE JSON objektem.`;
   const prompt = `Vymysli koncept krátkého videa MAX 15 VTEŘIN, který dramatizuje konkrétní příběh téhle skladby.
 
-${contextBlock({ ...context, title: trackTitle, mood })}
+${contextBlock({ ...context, title: trackTitle })}
 
 Zvolený hook: "${hook}"
 
@@ -168,26 +167,6 @@ Každý post buduje na předchozím. Vrať JSON: {
   return safeJsonParse(raw, { series_title: "", posts: [] });
 }
 
-// Agent 6: Mood Analyzer (keyword-based, no AI)
-export function analyzeMood(lyrics) {
-  if (!lyrics) return "neutrální";
-  const moodMap = {
-    "tmavý": ["noc", "tma", "ztráta", "sám", "prázdno", "déšť", "konec"],
-    "energický": ["oheň", "síla", "jdem", "vpřed", "rychl", "tep", "bít"],
-    "romantický": ["láska", "srdce", "ty", "spolu", "cítím", "blízko"],
-    "filozofický": ["smysl", "čas", "pravda", "svět", "proč", "duše", "hledat"],
-    "vzdorovitý": ["sám", "bez", "nikdo", "nechci", "dost", "zpět", "dám"]
-  };
-  const lower = lyrics.toLowerCase();
-  const scores = {};
-  for (const [mood, words] of Object.entries(moodMap)) {
-    scores[mood] = words.filter(w => lower.includes(w)).length;
-  }
-  const top = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
-  return top && top[1] > 0 ? top[0] : "neutrální";
-}
-
-export const MOODS = ["tmavý", "energický", "romantický", "filozofický", "vzdorovitý", "neutrální"];
 export const PLATFORMS = [
   { id: "tiktok", label: "TikTok", color: "bg-red-500/20 text-red-700 border-red-500/30" },
   { id: "instagram", label: "Instagram", color: "bg-purple-500/20 text-purple-700 border-purple-500/30" },

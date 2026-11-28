@@ -12,7 +12,7 @@ export default function HookPicker({ source, hook, setHook }) {
 
   async function runExtract() {
     setLoading(true);
-    const lyrics = source.lyrics || source.customText || "";
+    const lyrics = source.lyrics || "";
     const result = await extractHook(lyrics, source.title || "Bez názvu");
     setHooks(result);
     setLoading(false);

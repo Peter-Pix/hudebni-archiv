@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { generateVisual, getVariantUrls } from "@/lib/agents/imageAgent";
 import { cn } from "@/lib/utils";
 
-export default function VisualGenerator({ hook, trackTitle, mood, postType }) {
+export default function VisualGenerator({ hook, trackTitle, emotion, postType }) {
   const [loading, setLoading] = useState(false);
   const [main, setMain] = useState(null);
   const [variants, setVariants] = useState([]);
@@ -17,7 +17,7 @@ export default function VisualGenerator({ hook, trackTitle, mood, postType }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await generateVisual(hook, trackTitle, mood, postType);
+      const res = await generateVisual(hook, trackTitle, emotion, postType);
       setMain(res);
       setVariants(getVariantUrls(res.prompt, postType, 3));
     } catch (err) {

@@ -13,7 +13,6 @@ import SongBriefCard from "./SongBriefCard";
 
 export default function PostGeneratorTab({ preselectTrackId }) {
   const [source, setSource] = useState({ type: "track", refId: null, title: "", lyrics: "" });
-  const [mood, setMood] = useState("neutrální");
   const [hook, setHook] = useState("");
   const [platform, setPlatform] = useState("instagram");
   const [postType, setPostType] = useState("foto");
@@ -50,8 +49,8 @@ export default function PostGeneratorTab({ preselectTrackId }) {
       genre: source.genre || [],
     };
 
-    const tasks = [generateCaption(hook, platform, postType, mood, context)];
-    if (showVideo) tasks.push(generateVideoConcept(hook, source.title || "Skladba", mood, context));
+    const tasks = [generateCaption(hook, platform, postType, context)];
+    if (showVideo) tasks.push(generateVideoConcept(hook, source.title || "Skladba", context));
     const [captionRes, videoRes] = await Promise.all(tasks);
     setResult(captionRes);
     setVideoConcept(videoRes || null);
@@ -80,10 +79,10 @@ export default function PostGeneratorTab({ preselectTrackId }) {
   return (
     <div className="space-y-6">
       <Step n={1} title="Zdroj">
-        <SourceSelector value={source} onChange={setSource} mood={mood} setMood={setMood} preselectTrackId={preselectTrackId} />
+        <SourceSelector value={source} onChange={setSource} preselectTrackId={preselectTrackId} />
       </Step>
 
-      {(source.lyrics || source.customText) && (
+      {source.lyrics && (
         <Step n={2} title="Hook">
           <HookPicker source={source} hook={hook} setHook={setHook} />
         </Step>
@@ -136,7 +135,7 @@ export default function PostGeneratorTab({ preselectTrackId }) {
           <VisualGenerator
             hook={hook}
             trackTitle={source.title || "Skladba"}
-            mood={mood}
+            emotion={songBrief?.emotion || ""}
             postType={postType}
           />
 

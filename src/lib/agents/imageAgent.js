@@ -1,12 +1,12 @@
 import { aiChat } from "@/config/aiConfig";
 
-export async function generateVisual(hook, trackTitle, mood, postType) {
+export async function generateVisual(hook, trackTitle, emotion, postType) {
   const system = `Jsi expert na vizuální umění pro hudební marketing. Piš anglicky. Odpovídej POUZE samotným promptem, bez úvodu nebo vysvětlení.`;
-  const prompt = `Create a concise image generation prompt (max 40 words) for a ${postType} social media visual for a Czech rap/electronic track.
+  const prompt = `Create a concise image generation prompt (max 40 words) for a ${postType} social media visual for a song.
 Track: "${trackTitle}"
 Hook: "${hook}"
-Mood: ${mood}
-Style: underground hip-hop, dark aesthetic, minimal, typographic, Prague urban vibes. NO faces, NO text.`;
+Emotion of the song: ${emotion || "follow the hook"}
+Style: minimal, typographic, editorial. NO faces, NO text.`;
 
   let imagePrompt = await aiChat(system, prompt);
   imagePrompt = (imagePrompt || "").trim().slice(0, 200);
