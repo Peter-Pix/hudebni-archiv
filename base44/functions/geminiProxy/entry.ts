@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.37';
+import { geminiModelOrNull, MAX_OUTPUT_TOKENS } from '../../shared/modelGuard.ts';
 
 const TIER_LIMITS = {
   free: { daily: 10, monthly: 100 },
@@ -65,19 +66,23 @@ Deno.serve(async (req) => {
 
     const { model, systemPrompt, userMessage } = await req.json();
 
+    const geminiModel = geminiModelOrNull(model);
+    if (!geminiModel) return Response.json({ error: 'Neplatný model.' }, { status: 400 });
+
     const c = await getCounter(base44, user);
     const blocked = checkLimits(c, user);
     if (blocked) {
       return Response.json({ error: `Dosažen ${blocked.scope} limit AI volání (${blocked.used}/${blocked.limit}). Zkuste to zítra nebo přejděte na vyšší plán v Plánech.` }, { status: 429 });
     }
 
-    const geminiModel = model || 'gemini-3-flash-preview';
     const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
         system_instruction: { parts: [{ text: systemPrompt || '' }] },
-        contents: [{ parts: [{ text: userMessage || '' }] }]
+        contents: [{ parts: [{ text: userMessage || '' }] }],
+        generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS }
       })
     });
 

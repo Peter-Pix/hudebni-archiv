@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.37';
+import { ollamaModelOrNull, MAX_OUTPUT_TOKENS } from '../../shared/modelGuard.ts';
 
 const TIER_LIMITS = {
   free: { daily: 10, monthly: 100 },
@@ -67,6 +68,9 @@ Deno.serve(async (req) => {
 
     const { model, systemPrompt, userMessage } = await req.json();
 
+    const ollamaModel = ollamaModelOrNull(model);
+    if (!ollamaModel) return Response.json({ error: 'Neplatný model.' }, { status: 400 });
+
     const c = await getCounter(base44, user);
     const blocked = checkLimits(c, user);
     if (blocked) {
@@ -79,9 +83,11 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`
       },
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
-        model: model || 'llama3.2',
+        model: ollamaModel,
         stream: false,
+        options: { num_predict: MAX_OUTPUT_TOKENS },
         messages: [
           { role: 'system', content: systemPrompt || '' },
           { role: 'user', content: userMessage || '' }

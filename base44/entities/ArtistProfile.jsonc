@@ -20,7 +20,21 @@
     },
     "location": {
       "type": "string",
-      "title": "Lokace"
+      "title": "Lokace",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "instagram_url": {
       "type": "string",

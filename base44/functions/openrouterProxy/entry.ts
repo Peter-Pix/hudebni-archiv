@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.37';
+import { openRouterModelOrNull, MAX_OUTPUT_TOKENS } from '../../shared/modelGuard.ts';
 
 const TIER_LIMITS = {
   free: { daily: 10, monthly: 100 },
@@ -69,6 +70,9 @@ Deno.serve(async (req) => {
 
     const { model, systemPrompt, userMessage, temperature } = await req.json();
 
+    const orModel = openRouterModelOrNull(model);
+    if (!orModel) return Response.json({ error: 'Neplatný model.' }, { status: 400 });
+
     const c = await getCounter(base44, user);
     const blocked = checkLimits(c, user);
     if (blocked) {
@@ -82,10 +86,12 @@ Deno.serve(async (req) => {
         'Authorization': `Bearer ${apiKey}`,
         'X-Title': 'Hudebni Archiv'
       },
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
-        model: model || 'openrouter/auto',
+        model: orModel,
         stream: false,
-        temperature: typeof temperature === 'number' ? temperature : 0.7,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        temperature: typeof temperature === 'number' && Number.isFinite(temperature) ? Math.min(2, Math.max(0, temperature)) : 0.7,
         messages: [
           { role: 'system', content: systemPrompt || '' },
           { role: 'user', content: userMessage || '' }
