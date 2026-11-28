@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles, Loader2, Save, RefreshCw, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -7,8 +7,9 @@ import HookPicker from "./HookPicker";
 import PostSettings from "./PostSettings";
 import PostPreviewCard from "./PostPreviewCard";
 import VideoConceptCard from "./VideoConceptCard";
-import { generateCaption, generateVideoConcept } from "@/lib/agents/socialAgents";
+import { analyzeSongContext, generateCaption, generateVideoConcept } from "@/lib/agents/socialAgents";
 import VisualGenerator from "./VisualGenerator";
+import SongBriefCard from "./SongBriefCard";
 
 export default function PostGeneratorTab({ preselectTrackId }) {
   const [source, setSource] = useState({ type: "track", refId: null, title: "", lyrics: "" });
@@ -21,15 +22,36 @@ export default function PostGeneratorTab({ preselectTrackId }) {
   const [result, setResult] = useState(null);
   const [videoConcept, setVideoConcept] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [songBrief, setSongBrief] = useState(null);
 
   const showVideo = postType === "video_15s" || postType === "reel";
   const canGenerate = hook && source.type;
 
+  useEffect(() => {
+    setSongBrief(null);
+  }, [source.refId, source.type, source.lyrics]);
+
   async function runGenerate() {
     setGenerating(true);
     setSaved(false);
-    const tasks = [generateCaption(hook, platform, postType, mood)];
-    if (showVideo) tasks.push(generateVideoConcept(hook, source.title || "Skladba", mood));
+
+    const lyrics = source.lyrics || "";
+    let brief = songBrief;
+    if (!brief && lyrics.trim()) {
+      brief = await analyzeSongContext(lyrics, source.title || "Skladba");
+      setSongBrief(brief);
+    }
+
+    const context = {
+      title: source.title || "Skladba",
+      lyrics,
+      brief,
+      bpm: source.bpm,
+      genre: source.genre || [],
+    };
+
+    const tasks = [generateCaption(hook, platform, postType, mood, context)];
+    if (showVideo) tasks.push(generateVideoConcept(hook, source.title || "Skladba", mood, context));
     const [captionRes, videoRes] = await Promise.all(tasks);
     setResult(captionRes);
     setVideoConcept(videoRes || null);
@@ -94,6 +116,8 @@ export default function PostGeneratorTab({ preselectTrackId }) {
           </Button>
         </div>
       )}
+
+      {songBrief && <SongBriefCard brief={songBrief} />}
 
       {result && (
         <div className="space-y-4">

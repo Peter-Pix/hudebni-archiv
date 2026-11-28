@@ -9,13 +9,74 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
+// Přečte celý text a vrátí, o čem skladba je. Bez tohoto briefu by obsah
+// vznikl naslepo, bez znalosti toho, o čem text mluví.
+export async function analyzeSongContext(lyrics, title) {
+  const text = (lyrics || "").trim();
+  if (!text) return null;
+  const system = `Jsi hudební dramaturg. Čteš texty pozorně a doslova. Odpovídáš POUZE JSON objektem bez dalšího textu.`;
+  const prompt = `Přečti CELÝ text písně a porozuměj mu. Neposuzuj kvalitu, jen přesně popiš, o čem skladba je.
+
+Skladba: "${title || "Bez názvu"}"
+Text:
+${text.slice(0, 6000)}
+
+Vrať JSON:
+{
+  "theme": "1 věta – konkrétně o čem skladba je",
+  "story": "2–3 věty – co se v textu děje, kdo mluví a k čemu",
+  "emotion": "dominantní emoce a její vývoj",
+  "listener": "komu text mluví / s kým se posluchač ztotožní",
+  "key_lines": ["2–4 nejsilnější verše doslova z textu"],
+  "visual_motifs": ["3–5 konkrétních obrazů nebo motivů z textu"],
+  "tone_words": ["3–5 slov vystihujících tón"],
+  "avoid": "čemu se vyhnout, aby obsah neklouzal ke klišé"
+}`;
+  const raw = await ollamaChat(system, prompt);
+  return safeJsonParse(raw, null);
+}
+
+function buildBriefBlock(brief) {
+  if (!brief) return "(analýza není k dispozici, vycházej přímo z textu)";
+  return [
+    brief.theme ? `Téma: ${brief.theme}` : "",
+    brief.story ? `Příběh: ${brief.story}` : "",
+    brief.emotion ? `Emoce: ${brief.emotion}` : "",
+    brief.listener ? `Komu mluví: ${brief.listener}` : "",
+    brief.key_lines?.length ? `Nejsilnější verše: ${brief.key_lines.join(" / ")}` : "",
+    brief.visual_motifs?.length ? `Motivy: ${brief.visual_motifs.join(", ")}` : "",
+    brief.tone_words?.length ? `Tón: ${brief.tone_words.join(", ")}` : "",
+    brief.avoid ? `Vyhni se: ${brief.avoid}` : "",
+  ].filter(Boolean).join("\n") || "(analýza není k dispozici, vycházej přímo z textu)";
+}
+
+function contextBlock(context = {}) {
+  const header = [
+    context.title ? `Skladba: "${context.title}"` : "",
+    context.genre?.length ? `Žánr: ${context.genre.join(", ")}` : "",
+    context.bpm ? `BPM: ${Math.round(context.bpm)}` : "",
+    `Nálada: ${context.mood || "neutrální"}`,
+  ].filter(Boolean).join("\n");
+  const lyrics = (context.lyrics || "").slice(0, 6000);
+  return `${header}
+
+O ČEM SKLADBA JE (analýza celého textu):
+${buildBriefBlock(context.brief)}
+
+CELÝ TEXT PÍSNĚ:
+${lyrics || "(bez textu)"}`;
+}
+
 // Agent 1: Hook Extractor
 export async function extractHook(lyrics, trackTitle) {
-  const system = `Jsi expert na virální hudební marketing. Odpovídej POUZE JSON objektem, bez dalšího textu nebo backticks.`;
-  const prompt = `Z těchto lyrics najdi 3 nejlepší hooky pro sociální sítě.
-Vrať JSON: { "hooks": [{"text": "...", "reason": "proč funguje"}, ...] }
+  const system = `Jsi expert na virální hudební marketing. Přečteš celý text písně a rozumíš mu. Odpovídej POUZE JSON objektem, bez dalšího textu nebo backticks.`;
+  const prompt = `Přečti CELÝ text písně a najdi 3 nejlepší hooky pro sociální sítě.
 Skladba: ${trackTitle}
-Lyrics:\n${(lyrics || "").slice(0, 800)}`;
+Text:
+${(lyrics || "").slice(0, 6000)}
+
+Vyber verše, které vystihují, o čem skladba je, a fungují samostatně. U každého napiš, co o skladbě prozrazuje.
+Vrať JSON: { "hooks": [{ "text": "...", "reason": "proč funguje a co říká o skladbě" }, ...] }`;
   const raw = await ollamaChat(system, prompt);
   const parsed = safeJsonParse(raw, null);
   if (parsed?.hooks?.length) return parsed.hooks;
@@ -24,36 +85,45 @@ Lyrics:\n${(lyrics || "").slice(0, 800)}`;
 }
 
 // Agent 2: Caption Generator
-export async function generateCaption(hook, platform, postType, mood) {
+export async function generateCaption(hook, platform, postType, mood, context = {}) {
   const platformRules = {
     tiktok: "krátký, provokativní, TikTok slang, max 150 znaků pro caption",
     instagram: "poetický, autentický, mid-length, vhodný pro Reels i statiku",
     facebook: "storytelling, trochu delší, přímá výzva k akci",
     twitter: "krátký úderný text, bez omáčky, max 200 znaků"
   };
-  const system = `Jsi copywriter pro hudební umělce. Píšeš v češtině. Odpovídej POUZE JSON objektem bez dalšího textu.`;
+  const system = `Jsi copywriter pro hudební umělce. Píšeš v češtině. Přečetl jsi celý text písně a víš, o čem skladba je. Odpovídej POUZE JSON objektem bez dalšího textu.`;
   const prompt = `Vygeneruj post pro ${platform}.
-Hook: "${hook}"
+
+${contextBlock({ ...context, mood })}
+
+Zvolený hook: "${hook}"
 Typ: ${postType} (foto/video/story)
-Nálada: ${mood}
 Pravidla: ${platformRules[platform] || platformRules.instagram}
 
+Popisek musí být ukotvený v konkrétním tématu a příběhu téhle skladby. Používej konkrétní obrazy a fráze z textu. Žádné obecné fráze typu "nová energie", "něco pro vás" nebo "poslouchej".
 Vrať JSON: { "caption": "...", "hashtags": ["#...", "...", "..."], "callToAction": "..." }
-Hashtags: 5-10 kusů, mix velkých a niche tagů.`;
+Hashtags: 5-10 kusů, mix velkých a niche tagů, vztažené k tématu skladby.`;
   const raw = await ollamaChat(system, prompt);
   return safeJsonParse(raw, { caption: raw, hashtags: [], callToAction: "" });
 }
 
 // Agent 3: Video Concept Generator
-export async function generateVideoConcept(hook, trackTitle, mood) {
-  const system = `Jsi kreativní ředitel pro hudební videa na TikTok a Instagram Reels. Odpovídej POUZE JSON objektem.`;
-  const prompt = `Vymysli koncept krátkého videa MAX 15 VTEŘIN.
-Hook: "${hook}"
-Skladba: ${trackTitle}
-Nálada: ${mood}
+export async function generateVideoConcept(hook, trackTitle, mood, context = {}) {
+  const system = `Jsi kreativní ředitel pro hudební videa na TikTok a Instagram Reels. Přečetl jsi celý text písně a víš, o čem je. Odpovídej POUZE JSON objektem.`;
+  const prompt = `Vymysli koncept krátkého videa MAX 15 VTEŘIN, který dramatizuje konkrétní příběh téhle skladby.
+
+${contextBlock({ ...context, title: trackTitle, mood })}
+
+Zvolený hook: "${hook}"
+
+Pravidla:
+- Koncept musí vycházet z příběhu a tématu skladby, ne z obecné "atmosféry".
+- Každá scéna musí být konkrétní obraz nebo motiv z textu.
+- Text na obrazovce ber z reálných veršů písně.
 
 Vrať JSON: {
-  "concept": "jednověté shrnutí",
+  "concept": "jednověté shrnutí, které říká, o čem video je",
   "scenes": [{ "seconds": "0-4", "visual": "...", "text_overlay": "...", "audio": "..." }],
   "hook_moment": "ve které vteřině přijde nejsilnější moment",
   "vibe": "estetika a barevnost"

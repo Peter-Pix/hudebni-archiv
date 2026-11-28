@@ -26,7 +26,7 @@ export default function SourceSelector({ value, onChange, mood, setMood, presele
     if (preselectTrackId && tracks.length > 0 && !value.refId) {
       const t = tracks.find(x => x.id === preselectTrackId);
       if (t) {
-        const newSource = { type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "" };
+        const newSource = { type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "", bpm: t.bpm, genre: t.genre || [] };
         onChange(newSource);
         setMood(analyzeMood(t.lyrics));
       }
@@ -41,19 +41,19 @@ export default function SourceSelector({ value, onChange, mood, setMood, presele
   function pickTrack(id) {
     const t = tracks.find(x => x.id === id);
     if (!t) return;
-    onChange({ type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "" });
+    onChange({ type: "track", refId: t.id, title: t.title, lyrics: t.lyrics || "", bpm: t.bpm, genre: t.genre || [] });
     setMood(analyzeMood(t.lyrics));
   }
 
   function pickAlbum(id) {
     const a = albums.find(x => x.id === id);
     if (!a) return;
-    onChange({ type: "album", refId: a.id, title: a.title, lyrics: a.description || "" });
+    onChange({ type: "album", refId: a.id, title: a.title, lyrics: a.description || "", genre: a.genre || [] });
     setMood(analyzeMood(a.description));
   }
 
   function setCustomText(text) {
-    onChange({ ...value, type: "custom", customText: text, lyrics: text, title: "Vlastní obsah" });
+    onChange({ ...value, type: "custom", customText: text, lyrics: text, title: "Vlastní obsah", bpm: null, genre: [] });
     if (text.length > 30) setMood(analyzeMood(text));
   }
 
