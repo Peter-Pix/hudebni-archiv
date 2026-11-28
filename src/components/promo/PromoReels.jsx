@@ -1,0 +1,68 @@
+import CopyButton from "./CopyButton";
+
+const FORMAT_LABELS = { reel: "Reel", tiktok: "TikTok", story: "Story" };
+
+function reelText(reel) {
+  const lines = [reel.title, reel.concept, reel.hook ? `Hook: ${reel.hook}` : ""];
+  (reel.scenes || []).forEach((scene) => {
+    lines.push(
+      [scene.seconds, scene.visual, scene.text_overlay ? `text: ${scene.text_overlay}` : "", scene.audio ? `audio: ${scene.audio}` : ""]
+        .filter(Boolean)
+        .join(" | ")
+    );
+  });
+  if (reel.sound_moment) lines.push(`Zvuk: ${reel.sound_moment}`);
+  if (reel.cta) lines.push(`Výzva: ${reel.cta}`);
+  return lines.filter(Boolean).join("\n");
+}
+
+export default function PromoReels({ reels }) {
+  if (!Array.isArray(reels) || reels.length === 0) return null;
+  return (
+    <div className="space-y-3">
+      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Nápady na Reels a TikToky</p>
+      {reels.map((reel, i) => (
+        <div key={i} className="bg-card border border-border/40 rounded-xl p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+              {FORMAT_LABELS[reel.format] || "Reel"}
+            </span>
+            <CopyButton text={reelText(reel)} />
+          </div>
+
+          {reel.title && <p className="text-sm font-semibold leading-snug">{reel.title}</p>}
+          {reel.concept && <p className="text-xs text-foreground/70 leading-relaxed">{reel.concept}</p>}
+
+          {reel.hook && (
+            <p className="text-xs leading-snug">
+              <span className="text-muted-foreground">Hook: </span>
+              <span className="text-primary">„{reel.hook}“</span>
+            </p>
+          )}
+
+          {(reel.scenes || []).length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              {reel.scenes.map((scene, si) => (
+                <div key={si} className="flex gap-2 text-[11px] leading-snug">
+                  <span className="shrink-0 w-11 text-muted-foreground tabular-nums">{scene.seconds || ""}</span>
+                  <div className="min-w-0 space-y-0.5">
+                    {scene.visual && <p className="text-foreground/80">{scene.visual}</p>}
+                    {scene.text_overlay && <p className="text-primary/90">„{scene.text_overlay}“</p>}
+                    {scene.audio && <p className="text-muted-foreground">{scene.audio}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {(reel.sound_moment || reel.cta) && (
+            <div className="pt-2 border-t border-border/30 space-y-1">
+              {reel.sound_moment && <p className="text-[11px] text-muted-foreground">Zvuk: {reel.sound_moment}</p>}
+              {reel.cta && <p className="text-[11px] text-muted-foreground">Výzva: {reel.cta}</p>}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
