@@ -74,7 +74,7 @@ export default function SocialStudio() {
         </TabsContent>
       </Tabs>
 
-      <Advisor context={`Social Studio, tab: ${tab}, track: ${preselectTrackId || 'žádný'}`} />
+      <Advisor context={`Social Studio, záložka: ${TABS.find(t => t.value === tab)?.label || tab}${preselectTrackId ? ", skladba: " + preselectTrackId : ""}`} />
     </div>
   );
 }

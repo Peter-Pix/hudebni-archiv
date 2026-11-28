@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Send, X, Sparkles } from "lucide-react";
+import { Send, X, Info } from "lucide-react";
 import { getUIPrefs } from "@/config/uiPrefs";
 import { cn } from "@/lib/utils";
 import { createAbortableAI } from "@/lib/aiAbort";
@@ -7,7 +7,7 @@ import ThinkingIndicator from "@/components/ai/ThinkingIndicator";
 import StopButton from "@/components/ai/StopButton";
 import AIErrorState from "@/components/ai/AIErrorState";
 
-const SYSTEM = "Jsi stručný poradce pro hudební tvorbu. Odpovídáš v 1-3 větách. Žádné odrážky. Buď konkrétní. Mluv česky.";
+const SYSTEM = "Jsi stručný průvodce aplikací Hudební Archiv pro hudební producenty. Odpovídáš česky v 1-3 větách, bez odrážek, konkrétně: řekni, kam kliknout a jak postupovat. Části aplikace: Dashboard (katalog skladeb, alb a singlů, hodnocení, filtry), Přidat obsah (nahrání skladby, BPM, tónina, obal), Textové studio (psaní textů, rýmy, šablony, AI návrhy), Social Studio (Generátor postů, Plánovač vydání, Kampaně, Content Bank), Kalendář (plán vydání), Manažer (AI chat Billy), Playlisty, Nastavení (výběr AI modelu), Ceník, Veřejný profil. Když se to hodí, přidej praktický tip pro lepší výsledek.";
 
 export default function Advisor({ context }) {
   const [enabled, setEnabled] = useState(true);
@@ -35,10 +35,10 @@ export default function Advisor({ context }) {
     (async () => {
       setLoading(true);
       try {
-        const res = await ai.call(SYSTEM, `Kontext: ${context}\n\nDej mi krátký tip nebo postřeh k tomu, na čem teď pracuji.`);
-        if (res !== null) setMessages([{ role: "assistant", text: res || "Tak co tě pálí?" }]);
+        const res = await ai.call(SYSTEM, `Kontext: ${context}\n\nDej mi jeden krátký praktický tip, jak tuhle část aplikace použít co nejlépe.`);
+        if (res !== null) setMessages([{ role: "assistant", text: res || "S čím ti pomůžu?" }]);
       } catch {
-        setMessages([{ role: "assistant", text: "Tak co tě pálí?" }]);
+        setMessages([{ role: "assistant", text: "S čím ti pomůžu?" }]);
       }
       setLoading(false);
       abortRef.current = null;
@@ -85,7 +85,7 @@ export default function Advisor({ context }) {
         <div className="pointer-events-auto mb-3 w-[320px] h-[420px] bg-card border border-border/60 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
             <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <Info className="w-3.5 h-3.5 text-primary" />
               <span className="text-sm font-medium">Poradce</span>
             </div>
             <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground p-1">
@@ -142,10 +142,10 @@ export default function Advisor({ context }) {
 
       <button
         onClick={() => setOpen(o => !o)}
-        className="pointer-events-auto w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-xl hover:bg-primary/90 flex items-center justify-center text-lg font-medium"
+        className="pointer-events-auto w-9 h-9 rounded-full border border-border bg-card/90 text-muted-foreground shadow-sm transition-colors hover:bg-card hover:text-foreground flex items-center justify-center"
         aria-label="Otevřít poradce"
       >
-        ✦
+        <Info className="w-4 h-4" />
       </button>
     </div>
   );
