@@ -21,9 +21,11 @@ export default function PlaylistDetail() {
   const { playList } = usePlayer();
 
   function playPlaylist(startIndex = 0) {
+    const target = orderedTracks[startIndex]?.track;
     const list = orderedTracks.map(x => x.track).filter(t => t.audio_file);
-    if (list.length === 0) return;
-    playList(list, Math.max(0, Math.min(startIndex, list.length - 1)));
+    if (list.length === 0 || !target) return;
+    const idx = list.findIndex(t => t.id === target.id);
+    playList(list, idx < 0 ? 0 : idx);
   }
 
   async function load() {

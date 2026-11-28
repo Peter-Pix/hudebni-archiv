@@ -33,9 +33,12 @@ export default function AlbumDetail() {
   const { playList } = usePlayer();
 
   function playAlbum(startIndex = 0) {
+    const target = tracks[startIndex];
     const playable = tracks.filter(t => t.audio_file);
-    if (playable.length === 0) return;
-    playList(playable, Math.max(0, Math.min(startIndex, playable.length - 1)));
+    if (playable.length === 0 || !target) return;
+    // Map the clicked track's full-list position to its index in the playable subset
+    const idx = playable.findIndex(t => t.id === target.id);
+    playList(playable, idx < 0 ? 0 : idx);
   }
 
   async function loadTracks() {

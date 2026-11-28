@@ -107,12 +107,13 @@ function ensureAudio() {
     setState({ isLoading: false, isPlaying: false });
   });
 
-  // High-resolution time tracking via rAF
+  // High-resolution time tracking via rAF.
+  // NOTE: must go through setState so the state object reference changes —
+  // useSyncExternalStore only re-renders when the snapshot reference changes.
   const tick = () => {
     if (audio && !audio.paused) {
       if (Math.abs(audio.currentTime - state.currentTime) > 0.05) {
-        state.currentTime = audio.currentTime;
-        emit();
+        setState({ currentTime: audio.currentTime });
       }
     }
     rafId = requestAnimationFrame(tick);
@@ -171,6 +172,7 @@ function loadCurrent({ autoplay = true, resumePosition = 0 } = {}) {
   if (audio.src !== track.audio_file) {
     audio.src = track.audio_file;
     audio.load();
+    setState({ currentTime: resumePosition, duration: 0, isOpen: true });
     if (resumePosition > 0) {
       const onMeta = () => {
         audio.currentTime = resumePosition;
@@ -178,8 +180,10 @@ function loadCurrent({ autoplay = true, resumePosition = 0 } = {}) {
       };
       audio.addEventListener('loadedmetadata', onMeta);
     }
+  } else {
+    // Same source already loaded — keep the current position to avoid A/V desync
+    setState({ isOpen: true });
   }
-  setState({ currentTime: resumePosition, isOpen: true });
   if (autoplay) {
     audio.play().catch(() => setState({ isPlaying: false }));
   }

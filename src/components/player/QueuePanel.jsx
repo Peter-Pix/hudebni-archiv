@@ -56,8 +56,10 @@ export default function QueuePanel() {
           ) : (
             <DragDropContext onDragEnd={(r) => {
               if (!r.destination) return;
-              // Indices are 0-based on the full queue, but the list shows the full queue with the "now playing" item separately
-              reorderQueue(r.source.index, r.destination.index);
+              // Draggable indices are local (0-based) within the "upcoming" list;
+              // offset them back to full-queue indices for the store.
+              const offset = index + 1;
+              reorderQueue(offset + r.source.index, offset + r.destination.index);
             }}>
               {/* Now playing */}
               {queue[index] && (
@@ -84,28 +86,25 @@ export default function QueuePanel() {
                   <Droppable droppableId="queue">
                     {(provided) => (
                       <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-1">
-                        {queue.map((t, i) => {
-                          if (i <= index) return null;
-                          return (
-                            <Draggable key={`${t.id}-${i}`} draggableId={`${t.id}-${i}`} index={i}>
-                              {(p, snap) => (
-                                <div
-                                  ref={p.innerRef}
-                                  {...p.draggableProps}
-                                  className={snap.isDragging ? 'opacity-90' : ''}
-                                >
-                                  <QueueItem
-                                    track={t}
-                                    idx={i}
-                                    dragHandle={p.dragHandleProps}
-                                    onClick={() => jumpTo(i)}
-                                    onRemove={() => removeFromQueue(i)}
-                                  />
-                                </div>
-                              )}
-                            </Draggable>
-                          );
-                        })}
+                        {upcoming.map((t, i) => (
+                          <Draggable key={`${t.id}-${index + 1 + i}`} draggableId={`${t.id}-${index + 1 + i}`} index={i}>
+                            {(p, snap) => (
+                              <div
+                                ref={p.innerRef}
+                                {...p.draggableProps}
+                                className={snap.isDragging ? 'opacity-90' : ''}
+                              >
+                                <QueueItem
+                                  track={t}
+                                  idx={index + 1 + i}
+                                  dragHandle={p.dragHandleProps}
+                                  onClick={() => jumpTo(index + 1 + i)}
+                                  onRemove={() => removeFromQueue(index + 1 + i)}
+                                />
+                              </div>
+                            )}
+                          </Draggable>
+                        ))}
                         {provided.placeholder}
                       </div>
                     )}
