@@ -1,7 +1,6 @@
-import { Wand2, Sparkles, Loader2, Music } from "lucide-react";
+import { Sparkles, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { getSectionColor, SECTION_TYPES } from "@/utils/sectionParser";
+import { SECTION_TYPES } from "@/utils/sectionParser";
 import { annotateSyllables, formatLyricsText } from "@/lib/agents/textAgents";
 import { continueSection } from "@/lib/agents/lyricsAgents";
 import { useMemo, useState, useEffect, useRef } from "react";
@@ -127,44 +126,42 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
   return (
     <div className="space-y-4">
       {/* Section header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <span className={cn("text-xs px-2.5 py-1 rounded-full border font-medium", getSectionColor(section.type))}>
-          {section.label}
-        </span>
-
+      <div className="flex items-center gap-2 flex-wrap">
         <select
           value={section.type}
           onChange={(e) => onTypeChange(e.target.value)}
-          className="text-xs bg-card border border-border/40 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary"
+          aria-label="Typ sekce"
+          className="text-xs font-medium bg-muted/60 text-foreground rounded-full pl-3 pr-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer"
         >
           {SECTION_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
 
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
+        <div className="ml-auto flex items-center text-xs text-muted-foreground">
+          <button
             onClick={() => setRhymeTrigger(t => t + 1)}
-            className="h-7 text-xs gap-1.5"
+            className="px-2 py-1 hover:text-foreground transition-colors"
             title="Navrhnout rýmy pro poslední slovo (nebo stiskni Enter)"
           >
-            <Music className="w-3.5 h-3.5" /> Rýmy
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
+            Rýmy
+          </button>
+          <span className="w-px h-3 bg-border" />
+          <button
             onClick={triggerSuggest}
             disabled={suggesting}
-            className="h-7 text-xs gap-1.5"
+            className="px-2 py-1 hover:text-foreground transition-colors disabled:opacity-50 inline-flex items-center gap-1"
             title="Doplnit verš pomocí vybraného modelu (Ctrl+Space)"
           >
-            {suggesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {suggesting && <Loader2 className="w-3 h-3 animate-spin" />}
             Doplnit
-          </Button>
-          <Button size="sm" variant="outline" onClick={handleFormat} className="h-7 text-xs">
-            <Wand2 className="w-3.5 h-3.5 mr-1.5" />
-            Formátovat
-          </Button>
+          </button>
+          <span className="w-px h-3 bg-border" />
+          <button
+            onClick={handleFormat}
+            className="px-2 py-1 hover:text-foreground transition-colors"
+            title="Srovnat formát textu"
+          >
+            Formát
+          </button>
         </div>
       </div>
 
@@ -178,9 +175,9 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
         onBlur={() => setTimeout(handleSelect, 100)}
         placeholder="Napiš text této sekce…"
         className={cn(
-          "w-full min-h-[260px] p-4 rounded-xl bg-card/40 border border-border/40",
-          "text-sm leading-7 font-mono resize-y",
-          "focus:outline-none focus:ring-1 focus:ring-primary/50 focus:border-primary/50",
+          "w-full min-h-[52vh] sm:min-h-[320px] px-0 py-2 bg-transparent border-0 rounded-none resize-none",
+          "text-[15px] leading-8 text-foreground",
+          "focus:outline-none focus:ring-0",
           "placeholder:text-muted-foreground/40"
         )}
         spellCheck={false}
@@ -204,15 +201,15 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
       )}
 
       {!showBar && !suggesting && !sugError && (
-        <p className="text-[10px] text-muted-foreground/60 flex items-center gap-1.5">
+        <p className="hidden sm:flex text-[10px] text-muted-foreground/60 items-center gap-1.5">
           <Sparkles className="w-3 h-3" />
           Napiš pár slov a stiskni Ctrl+Space (nebo „Doplnit") pro návrh pokračování. Tab přijme, Esc zavře.
         </p>
       )}
 
       {/* Syllable count panel */}
-      {showSyllables && <div className="bg-card/30 border border-border/30 rounded-xl p-4">
-        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+      {showSyllables && <div className="border-t border-border/40 pt-4">
+        <h4 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70 mb-3">
           Slabiky na řádek
         </h4>
         {annotated.length === 0 || (annotated.length === 1 && !annotated[0].line) ? (
@@ -226,12 +223,12 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
                   row.syllables === 0
                     ? "bg-muted/40 text-muted-foreground/40"
                     : row.syllables < 6
-                      ? "bg-cyan-500/15 text-cyan-300"
+                      ? "bg-cyan-500/15 text-cyan-700"
                       : row.syllables < 12
                         ? "bg-emerald-500/15 text-emerald-700"
                         : row.syllables < 18
                           ? "bg-amber-500/15 text-amber-700"
-                          : "bg-rose-500/15 text-rose-300"
+                          : "bg-rose-500/15 text-rose-700"
                 )}>
                   {row.syllables}
                 </span>

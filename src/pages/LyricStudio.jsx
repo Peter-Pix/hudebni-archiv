@@ -259,39 +259,42 @@ export default function LyricStudio() {
     : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-background/95 relative">
+    <div className="min-h-screen bg-background relative">
       {/* Top bar */}
-      <div className="sticky top-14 md:top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border/40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-8">
-            <ArrowLeft className="w-4 h-4 mr-1.5" />
-            Zpět
-          </Button>
+      <div className="sticky top-0 z-10 bg-background/95 border-b border-border/40 pt-[env(safe-area-inset-top)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
+          <button
+            onClick={() => navigate(-1)}
+            aria-label="Zpět"
+            className="w-8 h-8 -ml-1 shrink-0 rounded-[10px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+          >
+            <ArrowLeft className="w-[18px] h-[18px]" />
+          </button>
 
           <div className="flex-1 min-w-0">
             <Input
               value={title}
               onChange={(e) => { setTitle(e.target.value); markChanged(); }}
               placeholder="Název skladby"
-              className="h-9 text-sm font-semibold bg-transparent border-transparent hover:border-border/40 focus:border-border/40 focus-visible:ring-0 px-2 -ml-2"
+              className="h-8 text-[15px] font-semibold bg-transparent border-transparent hover:border-border/40 focus:border-border/40 focus-visible:ring-0 px-1 -ml-1"
             />
-            <p className="text-[10px] text-muted-foreground px-2 -mt-0.5">
-              {unsavedChanges
-                ? <span className="text-amber-700">● Neuložené změny</span>
-                : savedAgo
-                  ? <span className="text-emerald-700/80 flex items-center gap-1"><Check className="w-2.5 h-2.5" />{savedAgo}</span>
-                  : <span>Textové Studio</span>
-              }
-            </p>
+            {(unsavedChanges || savedAgo) && (
+              <p className="text-[10px] text-muted-foreground px-1 -mt-0.5 truncate">
+                {unsavedChanges
+                  ? <span className="text-amber-700">● Neuložené změny</span>
+                  : <span className="text-emerald-700/80 flex items-center gap-1"><Check className="w-2.5 h-2.5" />{savedAgo}</span>
+                }
+              </p>
+            )}
           </div>
 
           <button
             onClick={openPicker}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 rounded-md hover:bg-muted/40"
+            className="w-8 h-8 shrink-0 rounded-[10px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
             title="Načíst z katalogu"
+            aria-label="Načíst z katalogu"
           >
-            <Music className="w-4 h-4" />
-            <span className="hidden md:inline">Načíst z katalogu</span>
+            <Music className="w-[18px] h-[18px]" />
           </button>
 
           <UndoButton
@@ -309,8 +312,8 @@ export default function LyricStudio() {
             <span className="hidden lg:inline">AI</span>
           </button>
 
-          <Button size="sm" onClick={handleSave} disabled={saving || !title.trim()} className="h-8 text-xs">
-            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Save className="w-3.5 h-3.5 mr-1.5" />Uložit</>}
+          <Button size="sm" onClick={handleSave} disabled={saving || !title.trim()} className="h-8 px-2.5 sm:px-3.5 text-xs shrink-0">
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Save className="w-3.5 h-3.5 sm:mr-1.5" /><span className="hidden sm:inline">Uložit</span></>}
           </Button>
         </div>
       </div>
@@ -318,18 +321,15 @@ export default function LyricStudio() {
       <Advisor context={`Textové studio, sekce: ${activeSection?.type || '-'}, text: ${(activeSection?.text || '').slice(0, 100)}`} />
 
       {/* Body */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
         <div className={cn(
-          "grid gap-6",
+          "grid gap-5 sm:gap-6",
           assistantOpen
             ? "grid-cols-1 md:grid-cols-[220px_1fr] lg:grid-cols-[220px_1fr_320px]"
             : "grid-cols-1 md:grid-cols-[220px_1fr]"
         )}>
           {/* Left: section list */}
           <div className="md:sticky md:top-32 md:self-start md:max-h-[calc(100vh-9rem)] md:overflow-y-auto md:pr-1">
-            <div className="mb-3">
-              <TemplatePicker onApply={applyTemplate} />
-            </div>
             <SectionList
               sections={sections}
               activeIndex={activeIndex}
@@ -337,6 +337,7 @@ export default function LyricStudio() {
               onAdd={addSection}
               onDelete={deleteSection}
               onReorder={reorderSections}
+              headerAction={<TemplatePicker onApply={applyTemplate} />}
             />
           </div>
 

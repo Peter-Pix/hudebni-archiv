@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Copy, Check, Sparkles, Music, ListChecks, Wand2, MessageSquare } from "lucide-react";
+import { Copy, Check, Music, ListChecks, Wand2, MessageSquare } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -204,12 +204,9 @@ export default function AIAssistantPanel({ section, allSections, selection, onAp
   }
 
   return (
-    <div className="bg-card/30 border border-border/30 rounded-xl p-4">
+    <div className="border-t border-border/40 pt-4 md:border md:border-border/30 md:bg-card/30 md:rounded-[14px] md:p-4">
       <div className="space-y-2 mb-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary" />
-          <h3 className="text-sm font-semibold">AI Asistent</h3>
-        </div>
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">AI asistent</h3>
         <PromptModeSwitcher />
       </div>
 
@@ -223,7 +220,7 @@ export default function AIAssistantPanel({ section, allSections, selection, onAp
 
         {/* EDIT — selection-aware variants */}
         <TabsContent value="edit" className="space-y-3 mt-0">
-          <div className="bg-card/40 rounded-lg p-2.5 text-[11px]">
+          <div className="text-[11px]">
             <p className="text-muted-foreground">
               Cíl úpravy: <span className="text-foreground font-medium">{selectionScope}</span>
             </p>
@@ -286,7 +283,7 @@ export default function AIAssistantPanel({ section, allSections, selection, onAp
             )}
             {reviewOp.error && <AIErrorState message={reviewOp.error} onRetry={runReview} compact />}
             {review && (
-              <div className="bg-primary/5 border border-primary/20 rounded-lg p-2.5 text-xs leading-relaxed mt-2">
+              <div className="border-l-2 border-primary/40 pl-3 text-xs leading-relaxed mt-2 text-foreground/80">
                 {review}
               </div>
             )}
@@ -324,7 +321,7 @@ export default function AIAssistantPanel({ section, allSections, selection, onAp
 
         {/* FLOW */}
         <TabsContent value="flow" className="space-y-3 mt-0">
-          <div className="bg-card/40 rounded-lg p-3 space-y-1">
+          <div className="space-y-1 py-1">
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Průměr slabik / řádek</span>
               <span className="font-mono font-semibold">{avgSyllables}</span>
@@ -406,7 +403,7 @@ export default function AIAssistantPanel({ section, allSections, selection, onAp
               <p className="text-[11px] text-muted-foreground">Náhled změn ({fmtPreview.scope === "all" ? "vše" : "tato sekce"}):</p>
               <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
                 <div className="bg-rose-500/5 border border-rose-500/20 rounded p-2 whitespace-pre-wrap max-h-40 overflow-y-auto">
-                  <p className="text-rose-400 text-[9px] mb-1 uppercase">Před</p>
+                  <p className="text-rose-700 text-[9px] mb-1 uppercase">Před</p>
                   {fmtPreview.before || "—"}
                 </div>
                 <div className="bg-emerald-500/5 border border-emerald-500/20 rounded p-2 whitespace-pre-wrap max-h-40 overflow-y-auto">

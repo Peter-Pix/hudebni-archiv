@@ -11,6 +11,7 @@ export default function Layout() {
   const location = useLocation();
   const playerSpacer = usePlayerSpacer();
   const isManager = location.pathname === "/manager";
+  const isStudio = location.pathname.startsWith("/lyric-studio");
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("sidebar_collapsed") === "1");
 
   function toggleSidebar() {
@@ -23,7 +24,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-background flex">
       <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
-      <MobileHeader />
+      {!isStudio && <MobileHeader />}
       <MobileBottomNav />
 
       {/* Main content */}
@@ -32,7 +33,8 @@ export default function Layout() {
         collapsed ? "md:ml-[68px]" : "md:ml-64"
       )}>
         <div className={cn(
-          "pt-[calc(3.5rem+env(safe-area-inset-top))] md:pt-0 pb-24 md:pb-0",
+          isStudio ? "pt-0" : "pt-[calc(3.5rem+env(safe-area-inset-top))] md:pt-0",
+          "pb-24 md:pb-0",
           isManager ? "" : playerSpacer
         )}>
           <Outlet />

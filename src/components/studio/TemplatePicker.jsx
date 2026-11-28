@@ -1,5 +1,3 @@
-import { LayoutTemplate } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
@@ -9,9 +7,9 @@ export default function TemplatePicker({ onApply }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="w-full h-8 text-xs justify-start gap-2">
-          <LayoutTemplate className="w-3.5 h-3.5" /> Šablony struktury
-        </Button>
+        <button className="inline-flex items-center text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+          Šablony
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="text-xs">Struktura písně</DropdownMenuLabel>
