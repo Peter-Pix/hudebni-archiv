@@ -118,9 +118,9 @@ export function analyzeMood(lyrics) {
 
 export const MOODS = ["tmavý", "energický", "romantický", "filozofický", "vzdorovitý", "neutrální"];
 export const PLATFORMS = [
-  { id: "tiktok", label: "TikTok", color: "bg-red-500/20 text-red-400 border-red-500/30" },
-  { id: "instagram", label: "Instagram", color: "bg-purple-500/20 text-purple-400 border-purple-500/30" },
-  { id: "facebook", label: "Facebook", color: "bg-blue-500/20 text-blue-400 border-blue-500/30" }
+  { id: "tiktok", label: "TikTok", color: "bg-red-500/20 text-red-700 border-red-500/30" },
+  { id: "instagram", label: "Instagram", color: "bg-purple-500/20 text-purple-700 border-purple-500/30" },
+  { id: "facebook", label: "Facebook", color: "bg-blue-500/20 text-blue-700 border-blue-500/30" }
 ];
 export const POST_TYPES = [
   { id: "foto", label: "Foto s popiskem" },

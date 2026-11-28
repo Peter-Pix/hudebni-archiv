@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 
 function ratingColor(r) {
   if (!r) return "text-muted-foreground/40 border-border/30";
-  if (r <= 4) return "text-red-400 border-red-400/40 bg-red-400/10";
-  if (r <= 6) return "text-amber-400 border-amber-400/40 bg-amber-400/10";
-  if (r <= 8) return "text-emerald-400 border-emerald-400/40 bg-emerald-400/10";
+  if (r <= 4) return "text-red-700 border-red-500/40 bg-red-500/10";
+  if (r <= 6) return "text-amber-700 border-amber-500/40 bg-amber-500/10";
+  if (r <= 8) return "text-emerald-700 border-emerald-500/40 bg-emerald-500/10";
   return "text-primary border-primary/40 bg-primary/10";
 }
 

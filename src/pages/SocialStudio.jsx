@@ -7,6 +7,13 @@ import ContentBankTab from "@/components/social/ContentBankTab";
 import ReleasePlannerWizard from "@/components/planner/ReleasePlannerWizard";
 import Advisor from "@/components/Advisor.jsx";
 
+const TABS = [
+  { value: "generator", label: "Generátor postů" },
+  { value: "planner", label: "Plánovač vydání" },
+  { value: "campaigns", label: "Kampaně" },
+  { value: "bank", label: "Content Bank" },
+];
+
 export default function SocialStudio() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -17,18 +24,33 @@ export default function SocialStudio() {
   const [tab, setTab] = useState(initialTab);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 relative">
-      <div className="mb-6">
-        <h1 className="text-3xl font-semibold tracking-tight">Social Studio</h1>
-        <p className="text-sm text-muted-foreground/70 mt-1">AI tvorba obsahu pro sociální sítě</p>
-      </div>
+    <div className="max-w-5xl mx-auto px-5 sm:px-8 py-8 sm:py-12 relative">
+      <header className="mb-8 sm:mb-10">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 mb-3">
+          Tvorba obsahu
+        </p>
+        <h1 className="font-display text-[clamp(2.5rem,11vw,3.75rem)] leading-[1.02] tracking-[-0.02em] font-medium">
+          Social Studio
+        </h1>
+        <p className="text-[15px] text-muted-foreground mt-3 max-w-[52ch] leading-relaxed">
+          AI tvorba obsahu pro sociální sítě
+        </p>
+      </header>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-6 bg-muted/50 w-full justify-start overflow-x-auto">
-          <TabsTrigger value="generator">Generátor postů</TabsTrigger>
-          <TabsTrigger value="planner">Plánovač vydání</TabsTrigger>
-          <TabsTrigger value="campaigns">Kampaně</TabsTrigger>
-          <TabsTrigger value="bank">Content Bank</TabsTrigger>
+        <TabsList className="mb-8 w-full items-end justify-start gap-0 rounded-none border-b border-border bg-transparent p-0 h-auto overflow-x-auto">
+          {TABS.map((t, i) => (
+            <TabsTrigger
+              key={t.value}
+              value={t.value}
+              className="relative -mb-px rounded-none border-b-2 border-transparent bg-transparent px-0 pb-3 pt-1 mr-5 sm:mr-7 text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:border-primary"
+            >
+              <span className="mr-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground/50">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="font-display text-[17px] sm:text-lg tracking-[-0.01em]">{t.label}</span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="generator">

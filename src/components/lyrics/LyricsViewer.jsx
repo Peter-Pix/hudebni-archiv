@@ -42,7 +42,7 @@ function SectionBlock({ section, spellErrors }) {
     let match;
     while ((match = regex.exec(line)) !== null) {
       if (match.index > cursor) parts.push(<span key={cursor}>{line.slice(cursor, match.index)}</span>);
-      parts.push(<mark key={match.index} className="bg-amber-400/25 text-amber-300 rounded px-0.5 cursor-help" title="Možný překlep">{match[0]}</mark>);
+      parts.push(<mark key={match.index} className="bg-amber-400/25 text-amber-800 rounded px-0.5 cursor-help" title="Možný překlep">{match[0]}</mark>);
       cursor = match.index + match[0].length;
     }
     if (cursor < line.length) parts.push(<span key={cursor}>{line.slice(cursor)}</span>);
@@ -90,10 +90,10 @@ function DiffView({ base, alt, versionLabel }) {
           <div key={i} className="text-foreground/50">{chunk.text || '\u00a0'}</div>
         );
         if (chunk.type === 'added') return (
-          <div key={i} className="bg-emerald-500/15 text-emerald-300 pl-2 border-l-2 border-emerald-500">{chunk.text || '\u00a0'}</div>
+          <div key={i} className="bg-emerald-500/15 text-emerald-700 pl-2 border-l-2 border-emerald-500">{chunk.text || '\u00a0'}</div>
         );
         return (
-          <div key={i} className="bg-red-500/15 text-red-300 pl-2 border-l-2 border-red-500 line-through opacity-70">{chunk.text || '\u00a0'}</div>
+          <div key={i} className="bg-red-500/15 text-red-700 pl-2 border-l-2 border-red-500 line-through opacity-70">{chunk.text || '\u00a0'}</div>
         );
       })}
     </div>
@@ -164,8 +164,8 @@ ${currentLyrics}`,
           {spellDone ? (
             <div className="flex items-center gap-1.5 text-[10px]">
               {spellErrors.length === 0
-                ? <span className="text-emerald-400">✓ Bez přepisů</span>
-                : <span className="text-amber-400">{spellErrors.length} možných</span>
+                ? <span className="text-emerald-700">✓ Bez přepisů</span>
+                : <span className="text-amber-700">{spellErrors.length} možných</span>
               }
               <button onClick={clearSpell} className="text-muted-foreground hover:text-foreground"><X className="w-3 h-3" /></button>
             </div>
@@ -204,7 +204,7 @@ ${currentLyrics}`,
               onClick={() => setDiffMode(v => !v)}
               className={cn(
                 "ml-auto flex items-center gap-1 text-xs px-2 py-1 rounded-full transition-colors",
-                diffMode ? "bg-violet-500/20 text-violet-300" : "text-muted-foreground hover:text-foreground"
+                diffMode ? "bg-violet-500/20 text-violet-700" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <GitCompare className="w-3 h-3" />

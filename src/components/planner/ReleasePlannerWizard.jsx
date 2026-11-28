@@ -272,7 +272,7 @@ function StepDot({ active, done, label }) {
     <div className={cn(
       "flex items-center gap-1.5 px-2 py-1 rounded-md",
       active && "text-primary",
-      done && "text-emerald-400",
+      done && "text-emerald-700",
       !active && !done && "text-muted-foreground"
     )}>
       <span className={cn(

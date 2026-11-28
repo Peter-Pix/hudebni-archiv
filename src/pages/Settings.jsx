@@ -120,7 +120,7 @@ export default function Settings() {
           Test připojení
         </Button>
         {testResult && (
-          <span className={`text-sm ${testResult.ok ? "text-emerald-400" : "text-destructive"}`}>
+          <span className={`text-sm ${testResult.ok ? "text-emerald-700" : "text-destructive"}`}>
             {testResult.ok ? `✓ "${testResult.text}"` : `✗ ${testResult.text}`}
           </span>
         )}

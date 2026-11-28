@@ -98,7 +98,7 @@ export default function LyricsRatingPanel({ track, onUpdated }) {
               <ul className="space-y-1.5">
                 {stored.strengths.map((s, i) => (
                   <li key={i} className="flex items-start gap-2 text-xs">
-                    <Check className="w-3 h-3 text-emerald-400 mt-0.5 shrink-0" />
+                    <Check className="w-3 h-3 text-emerald-700 mt-0.5 shrink-0" />
                     <span>{s}</span>
                   </li>
                 ))}
@@ -111,7 +111,7 @@ export default function LyricsRatingPanel({ track, onUpdated }) {
               <ul className="space-y-1.5">
                 {stored.weaknesses.map((w, i) => (
                   <li key={i} className="flex items-start gap-2 text-xs">
-                    <X className="w-3 h-3 text-red-400 mt-0.5 shrink-0" />
+                    <X className="w-3 h-3 text-red-700 mt-0.5 shrink-0" />
                     <span>{w}</span>
                   </li>
                 ))}

@@ -410,7 +410,7 @@ export default function AIAssistantPanel({ section, allSections, selection, onAp
                   {fmtPreview.before || "—"}
                 </div>
                 <div className="bg-emerald-500/5 border border-emerald-500/20 rounded p-2 whitespace-pre-wrap max-h-40 overflow-y-auto">
-                  <p className="text-emerald-400 text-[9px] mb-1 uppercase">Po</p>
+                  <p className="text-emerald-700 text-[9px] mb-1 uppercase">Po</p>
                   {fmtPreview.after || "—"}
                 </div>
               </div>

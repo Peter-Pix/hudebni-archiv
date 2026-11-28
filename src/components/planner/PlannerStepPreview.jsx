@@ -14,8 +14,8 @@ const CATEGORY_ICONS = {
 
 const PLATFORM_COLORS = {
   tiktok: "bg-pink-500/15 text-pink-300 border-pink-500/30",
-  instagram: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-  facebook: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+  instagram: "bg-purple-500/15 text-purple-700 border-purple-500/30",
+  facebook: "bg-blue-500/15 text-blue-700 border-blue-500/30",
 };
 
 export default function PlannerStepPreview({ plan, tracks }) {
@@ -130,8 +130,8 @@ function TimelineItem({ item, tracks }) {
   return (
     <div className="flex items-start gap-2 p-2 bg-amber-500/5 border border-amber-500/30 rounded-md text-xs">
       <span className="text-[10px] text-muted-foreground tabular-nums w-12 mt-0.5">{formatDateShort(item.scheduled_date)}</span>
-      <Icon className="w-3 h-3 text-amber-400 mt-0.5 shrink-0" />
-      <span className="text-[9px] uppercase font-bold text-amber-400">{item.category}</span>
+      <Icon className="w-3 h-3 text-amber-700 mt-0.5 shrink-0" />
+      <span className="text-[9px] uppercase font-bold text-amber-700">{item.category}</span>
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{item.title}</p>
         {item.description && <p className="text-[10px] text-muted-foreground truncate">{item.description}</p>}

@@ -86,13 +86,13 @@ export default function AudioUploader({ onFileProcessed, isProcessing, setIsProc
           <FileAudio className="w-5 h-5 text-primary" />
           <span className="text-sm font-medium truncate max-w-[200px]">{fileName}</span>
           {status === 'analyzing' && (
-            <div className="flex items-center gap-1.5 text-xs text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs text-amber-700">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               Analyzuji BPM & tóninu...
             </div>
           )}
           {status === 'uploading' && (
-            <div className="flex items-center gap-1.5 text-xs text-blue-400">
+            <div className="flex items-center gap-1.5 text-xs text-blue-700">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               Nahrávám...
             </div>

@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Sjednocený "Apple-style" povrch pro všechny karty v aplikaci.
- * Klidné, měkké pozadí, jemný border, hladký hover — konzistentní s katalogem.
+ * Sjednocený povrch pro karty v aplikaci.
+ * Teplý papírový panel, tenká linka, žádný stín — redakční klid.
  *
  * Props:
  * - interactive: přidá hover stav (pro klikací karty)
@@ -21,10 +21,10 @@ export default function SurfaceCard({
   return (
     <Comp
       className={cn(
-        "rounded-2xl bg-card/30 border border-border/40 transition-colors duration-200",
+        "rounded-[14px] bg-card border border-border transition-colors duration-200",
         padded && "p-4",
-        interactive && "hover:bg-card/50 hover:border-border/60 cursor-pointer",
-        selected && "bg-primary/10 border-primary/40",
+        interactive && "hover:border-foreground/20 cursor-pointer",
+        selected && "bg-primary/5 border-primary/40",
         className
       )}
       {...props}

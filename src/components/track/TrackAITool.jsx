@@ -262,7 +262,7 @@ function StructureTab({ track, savedProposal, savedApplied, onSave, onUpdated })
 
       {applied && (
         <div className="space-y-2">
-          <p className="text-xs text-emerald-400 flex items-center gap-1.5">
+          <p className="text-xs text-emerald-700 flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5" />
             Uloženo jako verze 2
           </p>

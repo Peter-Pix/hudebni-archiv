@@ -228,9 +228,9 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
                     : row.syllables < 6
                       ? "bg-cyan-500/15 text-cyan-300"
                       : row.syllables < 12
-                        ? "bg-emerald-500/15 text-emerald-300"
+                        ? "bg-emerald-500/15 text-emerald-700"
                         : row.syllables < 18
-                          ? "bg-amber-500/15 text-amber-300"
+                          ? "bg-amber-500/15 text-amber-700"
                           : "bg-rose-500/15 text-rose-300"
                 )}>
                   {row.syllables}

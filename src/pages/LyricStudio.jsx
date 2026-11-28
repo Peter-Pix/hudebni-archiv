@@ -277,9 +277,9 @@ export default function LyricStudio() {
             />
             <p className="text-[10px] text-muted-foreground px-2 -mt-0.5">
               {unsavedChanges
-                ? <span className="text-amber-400">● Neuložené změny</span>
+                ? <span className="text-amber-700">● Neuložené změny</span>
                 : savedAgo
-                  ? <span className="text-emerald-400/80 flex items-center gap-1"><Check className="w-2.5 h-2.5" />{savedAgo}</span>
+                  ? <span className="text-emerald-700/80 flex items-center gap-1"><Check className="w-2.5 h-2.5" />{savedAgo}</span>
                   : <span>Textové Studio</span>
               }
             </p>

@@ -15,13 +15,13 @@ const SECTION_LABELS = {
 export const SECTION_TYPES = ["Intro", "Sloka", "Refrén", "Hook", "Bridge", "Pre-chorus", "Outro"];
 
 export const SECTION_COLORS = {
-  "Intro": "bg-slate-500/20 text-slate-300 border-slate-500/40",
+  "Intro": "bg-slate-500/20 text-slate-700 border-slate-500/40",
   "Sloka": "bg-primary/20 text-primary border-primary/40",
-  "Refrén": "bg-pink-500/20 text-pink-300 border-pink-500/40",
-  "Hook": "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  "Bridge": "bg-violet-500/20 text-violet-300 border-violet-500/40",
-  "Pre-chorus": "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
-  "Outro": "bg-zinc-500/20 text-zinc-300 border-zinc-500/40",
+  "Refrén": "bg-pink-500/20 text-pink-700 border-pink-500/40",
+  "Hook": "bg-amber-500/20 text-amber-700 border-amber-500/40",
+  "Bridge": "bg-violet-500/20 text-violet-700 border-violet-500/40",
+  "Pre-chorus": "bg-cyan-500/20 text-cyan-700 border-cyan-500/40",
+  "Outro": "bg-zinc-500/20 text-zinc-700 border-zinc-500/40",
 };
 
 export function getSectionColor(type) {

@@ -13,7 +13,7 @@ function statusOf(used, limit, unlimited) {
   if (used / limit >= 0.8) return "near";
   return "ok";
 }
-const STATUS_STYLE = { ok: "text-emerald-400", near: "text-amber-400", over: "text-destructive" };
+const STATUS_STYLE = { ok: "text-emerald-700", near: "text-amber-700", over: "text-destructive" };
 const STATUS_LABEL = { ok: "V pořádku", near: "Blíží se limitu", over: "Přes limit" };
 
 function MiniBar({ used, limit, unlimited }) {
