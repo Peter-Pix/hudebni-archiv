@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Save, Loader2, PanelRightClose, PanelRightOpen, Check, Music } from "lucide-react";
@@ -71,6 +71,12 @@ export default function LyricStudio() {
   }, [trackId, isNew]);
 
   const activeSection = sections[activeIndex] || sections[0];
+
+  // Lightweight context for inline verse completion (title + other sections)
+  const aiContext = useMemo(() => {
+    const others = sections.filter((_, i) => i !== activeIndex).map(s => s.text).filter(Boolean).join("\n");
+    return [title, others].filter(Boolean).join("\n").slice(0, 400);
+  }, [sections, activeIndex, title]);
 
   function snapshot(label) {
     history.push({ sections, activeIndex }, label);
@@ -318,6 +324,7 @@ export default function LyricStudio() {
               onChange={updateSectionText}
               onTypeChange={updateSectionType}
               onSelectionChange={setSelection}
+              context={aiContext}
             />
           </div>
 

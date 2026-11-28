@@ -42,3 +42,20 @@ export async function suggestBetterPhrasing(line, context = "") {
     .filter(r => r.length > 0 && r.length < 200)
     .slice(0, 3);
 }
+
+// Continue the current section: return ONLY the new lines to append.
+export async function continueSection({ text = "", type = "Sloka", context = "" } = {}) {
+  const sys = `${getActiveSystemPrompt()}\n\n${SYS_PURE}
+Pokračuj plynule v psaní dané sekce písně ve stejném stylu, rytmu a rýmovém schématu. Vrať POUZE nové pokračování (1-2 verše), bez opakování již napsaného textu, bez uvozovek, bez vysvětlení a bez nadpisů.`;
+  const prompt = `Sekce: ${type}.${context ? `\nKontext skladby:\n${context.slice(0, 400)}\n` : ""}
+Dosavadní text sekce:
+${text.trim() ? text : "(zatím prázdné, navrhni úvodní verš)"}
+
+Pokračuj:`;
+  const raw = await aiChat(sys, prompt);
+  return (raw || "")
+    .replace(/^```[a-z]*\s*|```$/gi, "")
+    .replace(/^(pokračování|návrh|doplnění)\s*:\s*/i, "")
+    .replace(/^["'„“]|["'“”]$/g, "")
+    .trim();
+}

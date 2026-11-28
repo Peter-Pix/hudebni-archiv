@@ -1,21 +1,36 @@
-import { Wand2 } from "lucide-react";
+import { Wand2, Sparkles, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { getSectionColor, SECTION_TYPES } from "@/utils/sectionParser";
 import { annotateSyllables, formatLyricsText } from "@/lib/agents/textAgents";
+import { continueSection } from "@/lib/agents/lyricsAgents";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { getUIPrefs } from "@/config/uiPrefs";
+import VerseSuggestion from "@/components/studio/VerseSuggestion";
 
-export default function SectionEditor({ section, onChange, onTypeChange, onSelectionChange }) {
+export default function SectionEditor({ section, onChange, onTypeChange, onSelectionChange, context = "" }) {
   const annotated = useMemo(() => annotateSyllables(section.text), [section.text]);
   const [showSyllables, setShowSyllables] = useState(getUIPrefs().showSyllableCount);
   const textareaRef = useRef(null);
+
+  // Inline verse autocomplete
+  const [suggestion, setSuggestion] = useState(null);
+  const [suggestionFor, setSuggestionFor] = useState(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [sugError, setSugError] = useState(null);
 
   useEffect(() => {
     const h = () => setShowSyllables(getUIPrefs().showSyllableCount);
     window.addEventListener("ui_prefs_changed", h);
     return () => window.removeEventListener("ui_prefs_changed", h);
   }, []);
+
+  // Reset suggestion when switching to another section
+  useEffect(() => {
+    setSuggestion(null);
+    setSuggestionFor(null);
+    setSugError(null);
+  }, [section.label]);
 
   function handleFormat() {
     onChange(formatLyricsText(section.text));
@@ -37,6 +52,59 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
     onSelectionChange({ start: selectionStart, end: selectionEnd, text });
   }
 
+  async function triggerSuggest() {
+    if (suggesting) return;
+    const baseText = section.text;
+    setSuggesting(true);
+    setSugError(null);
+    try {
+      const out = await continueSection({ text: baseText, type: section.type, context });
+      if (out) {
+        setSuggestion(out);
+        setSuggestionFor(baseText);
+      } else {
+        setSugError("Model nevrátil žádný návrh, zkus to znovu.");
+      }
+    } catch (e) {
+      setSugError(e.message || "Doplnění se nepovedlo.");
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  function acceptSuggestion() {
+    if (!suggestion || suggestionFor !== section.text) return;
+    const needsNewline = section.text.trim().length > 0 && !section.text.endsWith("\n");
+    onChange(section.text + (needsNewline ? "\n" : "") + suggestion);
+    setSuggestion(null);
+    setSuggestionFor(null);
+    textareaRef.current?.focus();
+  }
+
+  function dismissSuggestion() {
+    setSuggestion(null);
+    setSuggestionFor(null);
+  }
+
+  function handleKeyDown(e) {
+    if ((e.ctrlKey || e.metaKey) && (e.code === "Space" || e.key === " ")) {
+      e.preventDefault();
+      triggerSuggest();
+      return;
+    }
+    if (e.key === "Tab" && suggestion && suggestionFor === section.text) {
+      e.preventDefault();
+      acceptSuggestion();
+      return;
+    }
+    if (e.key === "Escape" && suggestion) {
+      e.preventDefault();
+      dismissSuggestion();
+    }
+  }
+
+  const showBar = suggestion && suggestionFor === section.text;
+
   return (
     <div className="space-y-4">
       {/* Section header */}
@@ -53,10 +121,23 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
           {SECTION_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
 
-        <Button size="sm" variant="outline" onClick={handleFormat} className="h-7 text-xs ml-auto">
-          <Wand2 className="w-3.5 h-3.5 mr-1.5" />
-          Formátovat
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={triggerSuggest}
+            disabled={suggesting}
+            className="h-7 text-xs gap-1.5"
+            title="Doplnit verš pomocí vybraného modelu (Ctrl+Space)"
+          >
+            {suggesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            Doplnit
+          </Button>
+          <Button size="sm" variant="outline" onClick={handleFormat} className="h-7 text-xs">
+            <Wand2 className="w-3.5 h-3.5 mr-1.5" />
+            Formátovat
+          </Button>
+        </div>
       </div>
 
       {/* Textarea */}
@@ -65,6 +146,7 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
         value={section.text}
         onChange={(e) => onChange(e.target.value)}
         onSelect={handleSelect}
+        onKeyDown={handleKeyDown}
         onBlur={() => setTimeout(handleSelect, 100)}
         placeholder="Napiš text této sekce…"
         className={cn(
@@ -75,6 +157,28 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
         )}
         spellCheck={false}
       />
+
+      {/* Inline continuation suggestion */}
+      {showBar && (
+        <VerseSuggestion
+          suggestion={suggestion}
+          onAccept={acceptSuggestion}
+          onRegenerate={triggerSuggest}
+          onDismiss={dismissSuggestion}
+          loading={suggesting}
+        />
+      )}
+
+      {sugError && !showBar && (
+        <p className="text-[11px] text-destructive">{sugError}</p>
+      )}
+
+      {!showBar && !suggesting && !sugError && (
+        <p className="text-[10px] text-muted-foreground/60 flex items-center gap-1.5">
+          <Sparkles className="w-3 h-3" />
+          Napiš pár slov a stiskni Ctrl+Space (nebo „Doplnit") pro návrh pokračování. Tab přijme, Esc zavře.
+        </p>
+      )}
 
       {/* Syllable count panel */}
       {showSyllables && <div className="bg-card/30 border border-border/30 rounded-xl p-4">
