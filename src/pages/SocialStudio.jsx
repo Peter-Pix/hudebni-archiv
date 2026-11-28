@@ -38,7 +38,7 @@ export default function SocialStudio() {
       </header>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-8 w-full items-end justify-start gap-0 rounded-none border-b border-border bg-transparent p-0 h-auto overflow-x-auto">
+        <TabsList className="mb-8 w-full items-end justify-start gap-0 rounded-none border-b border-border bg-transparent p-0 h-auto overflow-x-auto no-scrollbar">
           {TABS.map((t, i) => (
             <TabsTrigger
               key={t.value}
