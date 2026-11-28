@@ -185,7 +185,7 @@ function QueueItem({ track, idx, isCurrent, isPlaying, onClick, onRemove, dragHa
       {onRemove && (
         <button
           onClick={onRemove}
-          className="w-7 h-7 flex items-center justify-center rounded text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-all"
+          className="w-7 h-7 flex items-center justify-center rounded text-muted-foreground hover:text-destructive opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

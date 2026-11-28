@@ -54,7 +54,7 @@ function SectionBlock({ section, spellErrors }) {
       {section.tag && (
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-semibold text-primary/80 uppercase tracking-wider">{section.tag}</span>
-          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
             <span className="text-[10px] text-muted-foreground">{wordCount}s · {barCount}b</span>
             <CopyBtn text={`[${section.tag}]\n${text}`} />
           </div>

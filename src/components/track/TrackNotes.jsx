@@ -74,7 +74,7 @@ export default function TrackNotes({ trackId, audioUrl }) {
               <p className="flex-1 text-sm text-foreground/80 leading-snug">{note.text}</p>
               <button
                 onClick={() => deleteNote(note.id)}
-                className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all flex-shrink-0"
+                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all flex-shrink-0"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

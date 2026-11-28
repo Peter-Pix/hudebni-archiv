@@ -126,7 +126,7 @@ export default function CampaignsTab() {
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); handleDelete(c.id); }}
-                className="mt-3 opacity-0 group-hover:opacity-100 transition-opacity text-xs text-destructive hover:underline flex items-center gap-1"
+                className="mt-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-xs text-destructive hover:underline flex items-center gap-1"
               >
                 <Trash2 className="w-3 h-3" /> Smazat
               </button>

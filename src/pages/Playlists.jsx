@@ -101,7 +101,7 @@ export default function Playlists() {
               </div>
               <button
                 onClick={e => handleDelete(e, pl.id)}
-                className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all p-1"
+                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all p-1"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

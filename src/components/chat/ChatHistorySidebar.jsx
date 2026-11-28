@@ -116,7 +116,7 @@ export default function ChatHistorySidebar({
           >
             <div className="flex items-start justify-between gap-1">
               <p className="text-xs font-medium line-clamp-2 leading-snug flex-1">{conv.title}</p>
-              <span className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <span className="flex gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                 {tab === "archived" && (
                   <span
                     role="button"

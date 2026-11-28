@@ -80,7 +80,7 @@ export default function SectionList({ sections, activeIndex, onSelect, onAdd, on
                       </button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <button className="p-1.5 text-muted-foreground/40 hover:text-destructive opacity-0 group-hover:opacity-100 transition-all">
+                          <button className="p-1.5 text-muted-foreground/40 hover:text-destructive opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </AlertDialogTrigger>

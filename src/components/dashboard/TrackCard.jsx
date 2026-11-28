@@ -75,7 +75,7 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
         {track.audio_file && (
           <button
             onClick={handlePlay}
-            className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
           >
             {playing
               ? <Pause className="w-3.5 h-3.5 text-white fill-white" />
@@ -132,7 +132,7 @@ export default function TrackCard({ track, index, dragHandle, onDelete, onAddToP
         <div className="relative flex-shrink-0" ref={menuRef}>
           <button
             onClick={e => { e.preventDefault(); setMenuOpen(v => !v); }}
-            className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors opacity-0 group-hover:opacity-100"
+            className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100"
           >
             <MoreVertical className="w-4 h-4" />
           </button>

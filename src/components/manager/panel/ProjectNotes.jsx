@@ -55,7 +55,7 @@ export default function ProjectNotes() {
             <span className="text-xs text-foreground/80 flex-1 break-words">{n.text}</span>
             <button
               onClick={() => removeNote(n.id)}
-              className="text-muted-foreground/40 hover:text-destructive opacity-0 group-hover:opacity-100 transition-all shrink-0 mt-0.5"
+              className="text-muted-foreground/40 hover:text-destructive opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all shrink-0 mt-0.5"
             >
               <X className="w-3 h-3" />
             </button>

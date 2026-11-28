@@ -33,7 +33,7 @@ export default function TrackRating({ trackId, value, onChange, size = "sm" }) {
           size === "sm" ? "text-[10px] w-5 h-5" : "text-xs w-6 h-6",
           "flex items-center justify-center",
           ratingColor(value),
-          !value && "opacity-0 group-hover:opacity-100"
+          !value && "opacity-100 md:opacity-0 md:group-hover:opacity-100"
         )}
       >
         {value || "·"}

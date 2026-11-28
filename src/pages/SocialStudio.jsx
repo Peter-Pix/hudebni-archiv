@@ -24,7 +24,7 @@ export default function SocialStudio() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-6 bg-muted/50">
+        <TabsList className="mb-6 bg-muted/50 w-full justify-start overflow-x-auto">
           <TabsTrigger value="generator">Generátor postů</TabsTrigger>
           <TabsTrigger value="planner">Plánovač vydání</TabsTrigger>
           <TabsTrigger value="campaigns">Kampaně</TabsTrigger>
