@@ -1,4 +1,4 @@
-import { Wand2, Sparkles, Loader2 } from "lucide-react";
+import { Wand2, Sparkles, Loader2, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { getSectionColor, SECTION_TYPES } from "@/utils/sectionParser";
@@ -7,6 +7,7 @@ import { continueSection } from "@/lib/agents/lyricsAgents";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { getUIPrefs } from "@/config/uiPrefs";
 import VerseSuggestion from "@/components/studio/VerseSuggestion";
+import InlineRhymes from "@/components/studio/InlineRhymes";
 
 export default function SectionEditor({ section, onChange, onTypeChange, onSelectionChange, context = "" }) {
   const annotated = useMemo(() => annotateSyllables(section.text), [section.text]);
@@ -18,6 +19,7 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
   const [suggestionFor, setSuggestionFor] = useState(null);
   const [suggesting, setSuggesting] = useState(false);
   const [sugError, setSugError] = useState(null);
+  const [rhymeTrigger, setRhymeTrigger] = useState(0);
 
   useEffect(() => {
     const h = () => setShowSyllables(getUIPrefs().showSyllableCount);
@@ -86,7 +88,24 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
     setSuggestionFor(null);
   }
 
+  function insertAtCursor(word) {
+    const el = textareaRef.current;
+    const pos = el ? el.selectionStart : section.text.length;
+    const before = section.text.slice(0, pos);
+    const after = section.text.slice(pos);
+    const needsSpace = before.length > 0 && !/\s$/.test(before);
+    const insert = (needsSpace ? " " : "") + word;
+    onChange(before + insert + after);
+    const nextPos = before.length + insert.length;
+    requestAnimationFrame(() => {
+      if (el) { el.focus(); el.setSelectionRange(nextPos, nextPos); }
+    });
+  }
+
   function handleKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      setRhymeTrigger(t => t + 1);
+    }
     if ((e.ctrlKey || e.metaKey) && (e.code === "Space" || e.key === " ")) {
       e.preventDefault();
       triggerSuggest();
@@ -125,6 +144,15 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
           <Button
             size="sm"
             variant="outline"
+            onClick={() => setRhymeTrigger(t => t + 1)}
+            className="h-7 text-xs gap-1.5"
+            title="Navrhnout rýmy pro poslední slovo (nebo stiskni Enter)"
+          >
+            <Music className="w-3.5 h-3.5" /> Rýmy
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
             onClick={triggerSuggest}
             disabled={suggesting}
             className="h-7 text-xs gap-1.5"
@@ -157,6 +185,8 @@ export default function SectionEditor({ section, onChange, onTypeChange, onSelec
         )}
         spellCheck={false}
       />
+
+      <InlineRhymes text={section.text} trigger={rhymeTrigger} onInsert={insertAtCursor} />
 
       {/* Inline continuation suggestion */}
       {showBar && (

@@ -11,6 +11,7 @@ import AIAssistantPanel from "@/components/studio/AIAssistantPanel";
 import Advisor from "@/components/Advisor.jsx";
 import UndoButton from "@/components/ai/UndoButton";
 import TrackPickerModal from "@/components/studio/TrackPickerModal";
+import TemplatePicker from "@/components/studio/TemplatePicker";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
@@ -36,6 +37,7 @@ export default function LyricStudio() {
   const [selection, setSelection] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [confirmPick, setConfirmPick] = useState(null);
+  const [pendingTemplate, setPendingTemplate] = useState(null);
   const history = useHistory(30);
 
   // Load track (resets state when switching between songs)
@@ -179,6 +181,24 @@ export default function LyricStudio() {
     markChanged();
   }
 
+  function applyTemplate(template) {
+    const hasText = sections.some(s => s.text.trim().length > 0);
+    if (hasText) {
+      setPendingTemplate(template);
+    } else {
+      doApplyTemplate(template);
+    }
+  }
+
+  function doApplyTemplate(template) {
+    snapshot(`šablona: ${template.name}`);
+    const built = relabelSections(template.sections.map(type => ({ type, label: type, text: "" })));
+    setSections(built);
+    setActiveIndex(0);
+    setSelection(null);
+    markChanged();
+  }
+
   function openPicker() {
     setPickerOpen(true);
   }
@@ -307,6 +327,9 @@ export default function LyricStudio() {
         )}>
           {/* Left: section list */}
           <div className="md:sticky md:top-32 md:self-start md:max-h-[calc(100vh-9rem)] md:overflow-y-auto md:pr-1">
+            <div className="mb-3">
+              <TemplatePicker onApply={applyTemplate} />
+            </div>
             <SectionList
               sections={sections}
               activeIndex={activeIndex}
@@ -363,6 +386,26 @@ export default function LyricStudio() {
             <AlertDialogCancel>Zrušit</AlertDialogCancel>
             <AlertDialogAction onClick={confirmSwitch} className="bg-primary text-primary-foreground hover:bg-primary/90">
               Načíst
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={pendingTemplate !== null} onOpenChange={(o) => !o && setPendingTemplate(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Použít šablonu?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Šablona „{pendingTemplate?.name}" nahradí současnou strukturu. Text, který už máš napsaný, se ztratí (jde vrátit zpět).
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Zrušit</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { const t = pendingTemplate; setPendingTemplate(null); if (t) doApplyTemplate(t); }}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              Nahradit
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

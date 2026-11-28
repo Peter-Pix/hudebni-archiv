@@ -59,3 +59,16 @@ Pokračuj:`;
     .replace(/^["'„“]|["'“”]$/g, "")
     .trim();
 }
+
+// Quick rhyme suggestions for a word (uses the selected model).
+export async function rhymeSuggestions(word, context = "", count = 8) {
+  const sys = `${getActiveSystemPrompt()}\n\n${SYS_PURE}
+Jsi expert na české rýmy pro rap. Pro dané slovo vrať ${count} funkčních českých rýmů (jedno slovo nebo krátký obrat). Každý rým na nový řádek, bez číslování a bez vysvětlení.`;
+  const prompt = `Slovo: "${word}"${context ? `\nKontext textu:\n${context.slice(0, 300)}` : ""}`;
+  const raw = await aiChat(sys, prompt);
+  return (raw || "")
+    .split("\n")
+    .map(r => r.replace(/^[-*•\d.)\s]+/, "").replace(/[.,;:]+$/, "").trim())
+    .filter(r => r && r.length <= 30 && r.toLowerCase() !== String(word).toLowerCase())
+    .slice(0, count);
+}
