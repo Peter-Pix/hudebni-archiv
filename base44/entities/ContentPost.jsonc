@@ -15,7 +15,14 @@
       "enum": [
         "tiktok",
         "instagram",
-        "facebook"
+        "facebook",
+        "twitter"
+      ],
+      "enumColors": [
+        "pink",
+        "purple",
+        "blue",
+        "gray"
       ],
       "title": "Platform"
     },

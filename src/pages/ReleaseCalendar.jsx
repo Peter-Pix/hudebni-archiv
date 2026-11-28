@@ -14,17 +14,20 @@ export default function ReleaseCalendar() {
   const [month, setMonth] = useState(today.getMonth());
   const [tracks, setTracks] = useState([]);
   const [albums, setAlbums] = useState([]);
+  const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [selected, setSelected] = useState(null);
 
   async function loadData() {
-    const [tr, al] = await Promise.all([
+    const [tr, al, po] = await Promise.all([
       base44.entities.Track.list(),
-      base44.entities.Album.list()
+      base44.entities.Album.list(),
+      base44.entities.ContentPost.list("-created_date")
     ]);
     setTracks(tr);
     setAlbums(al);
+    setPosts(po);
     setLoading(false);
   }
 
@@ -51,8 +54,13 @@ export default function ReleaseCalendar() {
       title: a.title,
       data: a
     }));
-    return [...albumItems, ...trackItems];
-  }, [tracks, albums, albumMap]);
+    const postItems = posts.map(p => ({
+      type: "post",
+      title: p.hook || p.caption || "Příspěvek",
+      data: { ...p, release_date: p.scheduled_date }
+    }));
+    return [...albumItems, ...trackItems, ...postItems];
+  }, [tracks, albums, albumMap, posts]);
 
   const scheduled = allItems.filter(it => it.data.release_date);
   const unscheduled = allItems.filter(it => !it.data.release_date);
@@ -71,7 +79,9 @@ export default function ReleaseCalendar() {
     e.preventDefault();
     try {
       const payload = JSON.parse(e.dataTransfer.getData("text/plain"));
-      if (payload.type === "track") {
+      if (payload.type === "post") {
+        await base44.entities.ContentPost.update(payload.id, { scheduled_date: iso, status: "scheduled" });
+      } else if (payload.type === "track") {
         await base44.entities.Track.update(payload.id, { release_date: iso });
       } else {
         await base44.entities.Album.update(payload.id, { release_date: iso });
@@ -104,7 +114,7 @@ export default function ReleaseCalendar() {
         </div>
         <div className="flex-1">
           <h1 className="text-2xl font-bold tracking-tight">Kalendář vydání</h1>
-          <p className="text-xs text-muted-foreground">Plánování releases — přetáhni track nebo album na den</p>
+          <p className="text-xs text-muted-foreground">Releases a naplánované posty — přetáhni na den</p>
         </div>
         <Link
           to="/social-studio?tab=planner"
@@ -133,6 +143,7 @@ export default function ReleaseCalendar() {
         </div>
 
         <div className="flex items-center gap-3 text-[10px] text-muted-foreground uppercase tracking-wider">
+          <LegendDot className="bg-violet-500/30" label="Post" />
           <LegendDot className="bg-rose-500/30" label="Album" />
           <LegendDot className="bg-teal-500/30" label="Released" />
           <LegendDot className="bg-amber-500/30" label="Planned" />

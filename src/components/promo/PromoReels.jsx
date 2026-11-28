@@ -1,3 +1,4 @@
+import { CalendarPlus } from "lucide-react";
 import CopyButton from "./CopyButton";
 
 const FORMAT_LABELS = { reel: "Reel", tiktok: "TikTok", story: "Story" };
@@ -16,7 +17,7 @@ function reelText(reel) {
   return lines.filter(Boolean).join("\n");
 }
 
-export default function PromoReels({ reels }) {
+export default function PromoReels({ reels, onSchedule }) {
   if (!Array.isArray(reels) || reels.length === 0) return null;
   return (
     <div className="space-y-3">
@@ -55,10 +56,21 @@ export default function PromoReels({ reels }) {
             </div>
           )}
 
-          {(reel.sound_moment || reel.cta) && (
-            <div className="pt-2 border-t border-border/30 space-y-1">
-              {reel.sound_moment && <p className="text-[11px] text-muted-foreground">Zvuk: {reel.sound_moment}</p>}
-              {reel.cta && <p className="text-[11px] text-muted-foreground">Výzva: {reel.cta}</p>}
+          {(onSchedule || reel.sound_moment || reel.cta) && (
+            <div className="pt-2 border-t border-border/30 flex items-end justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                {reel.sound_moment && <p className="text-[11px] text-muted-foreground">Zvuk: {reel.sound_moment}</p>}
+                {reel.cta && <p className="text-[11px] text-muted-foreground">Výzva: {reel.cta}</p>}
+              </div>
+              {onSchedule && (
+                <button
+                  type="button"
+                  onClick={() => onSchedule(reel)}
+                  className="text-[11px] text-primary hover:underline flex items-center gap-1 shrink-0"
+                >
+                  <CalendarPlus className="w-3 h-3" /> Naplánovat
+                </button>
+              )}
             </div>
           )}
         </div>

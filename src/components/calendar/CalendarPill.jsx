@@ -1,4 +1,4 @@
-import { Disc3, Music } from "lucide-react";
+import { Disc3, Music, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STYLES = {
@@ -6,17 +6,20 @@ const STYLES = {
   released: "bg-teal-500/20 text-teal-200 border-teal-500/30",
   planned: "bg-amber-500/20 text-amber-200 border-amber-500/30",
   in_progress: "bg-muted/60 text-muted-foreground border-border/40",
+  post: "bg-violet-500/15 text-violet-800 border-violet-500/40",
 };
 
 export default function CalendarPill({ item, onDragStart, onClick }) {
-  const Icon = item.type === "album" ? Disc3 : Music;
+  const Icon = item.type === "album" ? Disc3 : item.type === "post" ? Share2 : Music;
   const variant = item.type === "album"
     ? "album"
-    : item.data.track_status === "released"
-      ? "released"
-      : item.data.track_status === "done"
-        ? "planned"
-        : "in_progress";
+    : item.type === "post"
+      ? "post"
+      : item.data.track_status === "released"
+        ? "released"
+        : item.data.track_status === "done"
+          ? "planned"
+          : "in_progress";
 
   return (
     <button

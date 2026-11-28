@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { X, Megaphone, Loader2, Image, Wand2, Disc3 } from "lucide-react";
+import { X, Megaphone, Loader2, Image, Wand2, Disc3, CalendarPlus, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import CopyButton from "@/components/promo/CopyButton";
 import PromoHooks from "@/components/promo/PromoHooks";
 import PromoReels from "@/components/promo/PromoReels";
+import SchedulePostModal from "@/components/promo/SchedulePostModal";
+import { Link } from "react-router-dom";
 
 const PLATFORMS = [
   { key: "instagram", label: "Instagram" },
@@ -23,6 +25,8 @@ export default function TrackPromoModal({ track, onClose }) {
   const [genImageLoading, setGenImageLoading] = useState(false);
   const [album, setAlbum] = useState(null);
   const [useAlbum, setUseAlbum] = useState(true);
+  const [scheduling, setScheduling] = useState(null);
+  const [savedNotice, setSavedNotice] = useState(false);
 
   const result = data.promo?.[platform] || null;
   const imageUrl = data.promo_image || null;
@@ -50,6 +54,7 @@ export default function TrackPromoModal({ track, onClose }) {
 
   async function generate() {
     setLoading(true);
+    setSavedNotice(false);
     const albumPayload = useAlbum && album ? {
       title: album.title,
       description: album.description || "",
@@ -145,19 +150,44 @@ export default function TrackPromoModal({ track, onClose }) {
 
           {result && (
             <div className="space-y-4">
+              {savedNotice && (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-600/30 bg-emerald-500/10 px-3 py-2 text-xs">
+                  <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span className="flex-1">Příspěvek je v kalendáři.</span>
+                  <Link to="/calendar" className="text-primary hover:underline shrink-0">Kalendář</Link>
+                </div>
+              )}
+
               {/* Captions */}
               {(result.captions || []).map((c, i) => (
                 <div key={i} className="bg-muted/30 border border-border/30 rounded-xl p-3">
-                  <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-xs font-semibold text-primary/80">{c.label}</span>
-                    <CopyButton text={c.text} />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setScheduling({ caption: c.text, hook: "", videoConcept: null, postType: "foto" })}
+                        className="text-[10px] text-primary hover:underline flex items-center gap-0.5"
+                      >
+                        <CalendarPlus className="w-3 h-3" /> Naplánovat
+                      </button>
+                      <CopyButton text={c.text} />
+                    </div>
                   </div>
                   <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-line">{c.text}</p>
                 </div>
               ))}
 
               <PromoHooks hooks={result.hooks} />
-              <PromoReels reels={result.reels} />
+              <PromoReels
+                reels={result.reels}
+                onSchedule={(reel) => setScheduling({
+                  caption: (result.captions || [])[0]?.text || "",
+                  hook: reel.hook || "",
+                  videoConcept: reel,
+                  postType: reel.format === "story" ? "story" : reel.format === "tiktok" ? "video_15s" : "reel",
+                })}
+              />
 
               {/* Hashtags */}
               {result.hashtags?.length > 0 && (
@@ -225,6 +255,20 @@ export default function TrackPromoModal({ track, onClose }) {
             )}
           </div>
         </div>
+
+        {scheduling && (
+          <SchedulePostModal
+            track={track}
+            platform={platform}
+            caption={scheduling.caption}
+            hook={scheduling.hook}
+            videoConcept={scheduling.videoConcept}
+            hashtags={result?.hashtags || []}
+            defaultPostType={scheduling.postType}
+            onClose={() => setScheduling(null)}
+            onSaved={() => { setScheduling(null); setSavedNotice(true); }}
+          />
+        )}
       </div>
     </div>
   );

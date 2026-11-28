@@ -28,7 +28,8 @@ export async function generateCaption(hook, platform, postType, mood) {
   const platformRules = {
     tiktok: "krátký, provokativní, TikTok slang, max 150 znaků pro caption",
     instagram: "poetický, autentický, mid-length, vhodný pro Reels i statiku",
-    facebook: "storytelling, trochu delší, přímá výzva k akci"
+    facebook: "storytelling, trochu delší, přímá výzva k akci",
+    twitter: "krátký úderný text, bez omáčky, max 200 znaků"
   };
   const system = `Jsi copywriter pro hudební umělce. Píšeš v češtině. Odpovídej POUZE JSON objektem bez dalšího textu.`;
   const prompt = `Vygeneruj post pro ${platform}.
@@ -120,7 +121,8 @@ export const MOODS = ["tmavý", "energický", "romantický", "filozofický", "vz
 export const PLATFORMS = [
   { id: "tiktok", label: "TikTok", color: "bg-red-500/20 text-red-700 border-red-500/30" },
   { id: "instagram", label: "Instagram", color: "bg-purple-500/20 text-purple-700 border-purple-500/30" },
-  { id: "facebook", label: "Facebook", color: "bg-blue-500/20 text-blue-700 border-blue-500/30" }
+  { id: "facebook", label: "Facebook", color: "bg-blue-500/20 text-blue-700 border-blue-500/30" },
+  { id: "twitter", label: "X / Twitter", color: "bg-slate-500/20 text-slate-700 border-slate-500/30" }
 ];
 export const POST_TYPES = [
   { id: "foto", label: "Foto s popiskem" },
