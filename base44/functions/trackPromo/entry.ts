@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.63';
 const PLATFORMS = new Set(['instagram', 'tiktok', 'twitter', 'facebook']);
 
 const PLATFORM_RULES = {
-  instagram: 'Instagram (Reels i statika): poetický a autentický tón, důraz na vizuál a atmosféru.',
+  instagram: 'Instagram (Reels i statika): poetický a autentický tón, důraz na atmosféru.',
   tiktok: 'TikTok: rychlý spád, první sekunda musí zaujmout, text na obrazovce, sound-driven formát.',
   twitter: 'X / Twitter: krátký úderný text, bez omáčky, možnost vlákna.',
   facebook: 'Facebook: příběh, delší popisek, přímá výzva k akci a sdílení.',
@@ -63,7 +63,10 @@ function buildContext(track) {
     if (others) albumBlock += `\nDalší skladby na albu:\n${others}`;
   }
 
-  return `KONTEXT SKLADBY\n${lines}\n\nCELÝ TEXT PÍSNĚ\n${track.lyrics || '(instrumentálka bez textu)'}${albumBlock}`;
+  let briefBlock = '';
+  if (track.brief) briefBlock = `\n\nDŘÍVĚJŠÍ PŘEHLED SKLADBY (vodítko, ne dogma)\n${track.brief}`;
+
+  return `KONTEXT SKLADBY\n${lines}\n\nCELÝ TEXT PÍSNĚ\n${track.lyrics || '(instrumentálka bez textu)'}${albumBlock}${briefBlock}`;
 }
 
 export default async function (req) {
@@ -103,34 +106,69 @@ export default async function (req) {
       status: str(raw.track_status, 40),
       releaseDate: str(raw.release_date, 40),
       lyrics: str(raw.lyrics, 6000),
+      brief: str(raw.ai_brief, 2000),
       album: cleanAlbum(raw.album),
     };
 
     const context = buildContext(track);
 
+    const voice = await base44.entities.ArtistVoice.list('-created_date', 1)
+      .then((items) => (Array.isArray(items) ? items[0] : null))
+      .catch(() => null);
+
+    const voiceBlock = voice?.summary
+      ? `\n\nCHARAKTER UMĚLCE (drž se ho, ať obsah nezní jako někdo jiný)\n${voice.summary}${voice.tone ? `\nTón a jazyk: ${voice.tone}` : ''}${voice.avoid ? `\nVyhni se: ${voice.avoid}` : ''}`
+      : '';
+
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `Jsi zkušený hudební marketér a kreativní ředitel. Připrav kompletní promo balíček pro sociální sítě, který má přitáhnout nové fanoušky.
+      prompt: `Jsi kreativní ředitel nezávislého hudebního umělce. Vymýšlíš promo, které umělec natočí SÁM na iPhone, bez techniky, bez štábu a bez střihu.
 
-${context}
+${context}${voiceBlock}
 
-PLATFORMA: ${platform}
-Pravidla platformy: ${PLATFORM_RULES[platform]}
+NEJDŘÍV SI PŘEČTI CELÝ TEXT a urči (to vrať v "song_read"):
+- o čem skladba konkrétně je – ne žánr, ale příběh, situace a postava,
+- jakou emoci a náladu projektuje a co má posluchač cítit,
+- které 2–3 verše jsou nejsilnější a fungují samostatně,
+- nejlepší místo ze skladby pro zvukový podklad (refrén, druhý verš, drop, ticho před ním),
+- čím tuhle jednu skladbu prodat nejlépe a nejautentičtěji – bez klišé typu "nová energie" nebo "něco pro vás".
 
-Požadavky:
-1. captions: 3 varianty popisku (krátká a úderná, střední a poetická, delší příběhová).
-2. hooks: 5 krátkých hooků (3–7 slov) jako text na obrazovce v první sekundě videa. Musí být konkrétní, ne obecné.
-3. reels: 3 konkrétní nápady na Reel/TikTok/Story, každý 15–30 s. Pro každý uveď: format ("reel", "tiktok" nebo "story"), title, concept (1–2 věty), hook, scenes (3–5 záběrů s seconds, visual, text_overlay, audio), sound_moment (přesné místo ve skladbě, např. drop v refrénu nebo první verš), cta.
+Z TOHO pak postav celý balíček. Každý nápad musí vycházet z konkrétního verše nebo emoce téhle skladby.
+
+PRAVIDLA PRO REELS (bez výjimky):
+- Jeden záběr, jedna ruka, jeden telefon. Žádná technika, světla, stativ, mikrofon, herci, komparz, cesty na lokace ani střih.
+- Nenavrhuj "natoč to u řeky za zlaté hodinky". Natáčí se tam, kde umělec právě je: pokoj, auto, chodba, balkon, výtah, koupelna, ulice před domem.
+- Trik je v nápadu, pointě, vtipu nebo autenticitě. Ne v produkci a ne v efektu.
+- Pointa musí být jasná i bez zvuku, a to do dvou sekund.
+- Maximálně jedna věc na přípravu, a musí být po ruce.
+- Nepiš scénář s více záběry. Popiš, co se stane v jednom nepřerušeném záběru.
+
+Ostatní:
+1. captions: 3 varianty popisku (krátká a úderná, střední a poetická, delší příběhová), ukotvené v téhle skladbě.
+2. hooks: 5 hooků (3–7 slov) jako text na obrazovce v první sekundě. Konkrétní, z textu.
+3. reels: 3 nápady na Reel/TikTok/Story do 15–20 s.
 4. hashtags: 15–20 kusů, mix velkých a niche tagů, česky i anglicky.
 5. best_time: nejlepší čas publikace.
-6. visual_tip: konkrétní vizuální směr (barvy, světlo, lokace).
+6. visual_tip: co zvládne telefon – světlo v místnosti, úhel, oblečení, prostředí. Žádné lokace ani vybavení.
 7. strategy_note: 1–2 věty, jak materiál zapadá do vydání.
 
-Text_overlay piš přesně tak, jak se objeví ve videu (krátké fráze).
-Vycházej z konkrétních frází z textu písně. Pokud je v kontextu album, využij jeho příběh a zařazení skladby v tracklistu. Nevymýšlej fakta, která v kontextu nejsou.
+U každého reelu vyplň: concept = co divák uvidí a v čem je pointa (1–2 věty), why_it_works = proč to lidé dokoukají a sdílí (1 věta), prepare = jedna věc k přípravě, shoot_time = kolik minut natáčení to zabere (např. "5 minut"), scenes = 1–2 kroky toho jednoho záběru.
+
+Text_overlay piš přesně tak, jak se objeví ve videu. Vycházej z konkrétních frází z textu. Pokud je v kontextu album, využij jeho příběh a zařazení skladby. Nevymýšlej fakta, která v kontextu nejsou.
 Odpovídej česky, konkrétně a bez obecných rad.`,
       response_json_schema: {
         type: "object",
         properties: {
+          song_read: {
+            type: "object",
+            properties: {
+              theme: { type: "string" },
+              emotion: { type: "string" },
+              mood: { type: "string" },
+              best_lines: { type: "array", items: { type: "string" } },
+              best_moment: { type: "string" },
+              promo_angle: { type: "string" }
+            }
+          },
           captions: {
             type: "array",
             items: {
@@ -153,6 +191,9 @@ Odpovídej česky, konkrétně a bez obecných rad.`,
                 format: { type: "string" },
                 title: { type: "string" },
                 concept: { type: "string" },
+                why_it_works: { type: "string" },
+                prepare: { type: "string" },
+                shoot_time: { type: "string" },
                 hook: { type: "string" },
                 scenes: {
                   type: "array",

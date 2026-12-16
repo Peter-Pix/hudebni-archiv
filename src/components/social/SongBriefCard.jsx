@@ -23,6 +23,12 @@ export default function SongBriefCard({ brief }) {
           {brief.key_lines?.length > 0 && (
             <p className="text-[11px] text-muted-foreground">Verše: „{brief.key_lines[0]}“</p>
           )}
+          {brief.best_part && (
+            <p className="text-[11px] text-muted-foreground">Nejlepší místo: {brief.best_part}</p>
+          )}
+          {brief.mood && (
+            <p className="text-[11px] text-muted-foreground">Nálada: {brief.mood}</p>
+          )}
           {brief.visual_motifs?.length > 0 && (
             <p className="text-[11px] text-muted-foreground">Motivy: {brief.visual_motifs.join(" · ")}</p>
           )}

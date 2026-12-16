@@ -44,6 +44,10 @@ export default function VideoConceptCard({ concept }) {
         <p className="text-xs"><span className="text-muted-foreground">Příprava:</span> {concept.setup}</p>
       )}
 
+      {concept.shoot_time && (
+        <p className="text-xs"><span className="text-muted-foreground">Natáčení:</span> {concept.shoot_time}</p>
+      )}
+
       {concept.vibe && (
         <p className="text-xs text-muted-foreground border-l-2 border-border/50 pl-2.5">
           Vibe: {concept.vibe}

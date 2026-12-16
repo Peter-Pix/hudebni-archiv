@@ -26,8 +26,11 @@ Vrať JSON:
   "theme": "1 věta – konkrétně o čem skladba je",
   "story": "2–3 věty – co se v textu děje, kdo mluví a k čemu",
   "emotion": "dominantní emoce a její vývoj",
+  "mood": "1 věta – jak skladba působí: atmosféra, energie, prostředí, které v posluchači vyvolává",
   "listener": "komu text mluví / s kým se posluchač ztotožní",
   "key_lines": ["2–4 nejsilnější verše doslova z textu"],
+  "best_part": "1–2 věty – nejlepší místo pro promo: který verš nebo refrén a proč funguje samostatně",
+  "promo_angle": "1–2 věty – čím tuhle konkrétní skladbu prodat autenticky, bez klišé",
   "visual_motifs": ["3–5 konkrétních obrazů nebo motivů z textu"],
   "tone_words": ["3–5 slov vystihujících tón"],
   "avoid": "čemu se vyhnout, aby obsah neklouzal ke klišé"
@@ -42,8 +45,11 @@ function buildBriefBlock(brief) {
     brief.theme ? `Téma: ${brief.theme}` : "",
     brief.story ? `Příběh: ${brief.story}` : "",
     brief.emotion ? `Emoce: ${brief.emotion}` : "",
+    brief.mood ? `Nálada: ${brief.mood}` : "",
     brief.listener ? `Komu mluví: ${brief.listener}` : "",
     brief.key_lines?.length ? `Nejsilnější verše: ${brief.key_lines.join(" / ")}` : "",
+    brief.best_part ? `Nejlepší místo pro promo: ${brief.best_part}` : "",
+    brief.promo_angle ? `Jak to prodat: ${brief.promo_angle}` : "",
     brief.visual_motifs?.length ? `Motivy: ${brief.visual_motifs.join(", ")}` : "",
     brief.tone_words?.length ? `Tón: ${brief.tone_words.join(", ")}` : "",
     brief.avoid ? `Vyhni se: ${brief.avoid}` : "",
@@ -124,28 +130,30 @@ Hashtags: 5-10 kusů, mix velkých a niche tagů, vztažené k tématu skladby.`
 // Agent 3: Video Concept Generator
 export async function generateVideoConcept(hook, trackTitle, context = {}) {
   const system = `Jsi režisér, který dělá virální videa jedním telefonem v ruce, bez techniky a bez štábu. Odpovídej POUZE JSON objektem.`;
-  const prompt = `Vymysli video do 15 sekund, které umělec natočí sám na iPhone a stihne to do 5 minut od zmáčknutí nahrávání.
+  const prompt = `Vymysli video do 15–20 sekund, které umělec natočí sám na iPhone a stihne to do 5 minut od zmáčknutí nahrávání.
 
 ${contextBlock({ ...context, title: trackTitle })}
 
 Zvolený hook: "${hook}"
 
 Pravidla:
-- Žádná technika, žádné studio, žádní herci, žádné lokace na cestování, žádné střihy ani efekty.
-- Jeden záběr, který zvládne jedna ruka. Trik musí být v nápadu, pointě nebo vtipu, ne v produkci.
-- Vycházej z konkrétního verše nebo obrazu z textu. Pointa musí být čitelná i bez zvuku.
-- Co si připravíš, musí být nanejvýš jedna věc, kterou má člověk po ruce.
+- Jeden nepřerušený záběr, jedna ruka, jeden telefon. Žádná technika, světla, stativ, mikrofon, herci, komparz, cesty na lokace ani střih.
+- Natáčí se tam, kde umělec právě je: pokoj, auto, chodba, balkon, výtah, koupelna.
+- Trik je v nápadu, pointě, vtipu nebo autenticitě. Ne v produkci a ne v efektu.
+- Vycházej z nejsilnějšího verše a z emoce, kterou skladba nese (viz analýza výše). Pointa musí být jasná i bez zvuku, do dvou sekund.
+- Co si připravíš, je nanejvýš jedna věc, kterou má člověk po ruce.
 
 Vrať JSON: {
-  "concept": "jedna věta – co divák uvidí a v čem je pointa",
-  "scenes": [{ "seconds": "0-3", "visual": "co přesně uděláš telefonem", "text_overlay": "verš z písně na obrazovce", "audio": "co hraje" }],
+  "concept": "1–2 věty – co divák uvidí a v čem je pointa",
+  "scenes": [{ "seconds": "0-15", "visual": "co přesně uděláš telefonem v jednom záběru", "text_overlay": "verš z písně na obrazovce", "audio": "co hraje" }],
   "hook_moment": "ve které vteřině přijde pointa",
   "vibe": "jak to bude vypadat a znít",
   "setup": "jedna věc, kterou si před natáčením připravíš",
+  "shoot_time": "kolik minut to zabere, např. 5 minut",
   "why_it_works": "proč to lidé dokoukají a sdílí, jedna věta"
 }
 
-Odpověz úsporně: každá hodnota maximálně 15 slov, scény maximálně 2. Mimo JSON nic nepřidávej.`;
+Odpověz úsporně: každá hodnota maximálně 15 slov, scény maximálně 2 a musí být součástí jednoho záběru. Mimo JSON nic nepřidávej.`;
   const raw = await ollamaChat(system, prompt);
   return safeJsonParse(raw, null);
 }
@@ -204,7 +212,7 @@ ${(t.lyrics || "").slice(0, 1800)}`).join("\n\n");
 ${list}
 
 Vrať JSON: { "briefs": [
-  { "theme": "max 20 slov, o čem skladba je", "story": "max 20 slov, co se v textu děje", "emotion": "1–2 slova", "key_lines": ["1 nejsilnější verš doslova z textu"], "visual_motifs": ["3 krátké obrazy z textu, které jde natočit telefonem"] }
+  { "theme": "max 20 slov, o čem skladba je", "story": "max 20 slov, co se v textu děje", "emotion": "1–2 slova", "mood": "2–3 slova, jak to působí", "key_lines": ["1 nejsilnější verš doslova z textu"], "best_part": "max 12 slov, nejlepší verš nebo místo pro promo", "visual_motifs": ["3 krátké obrazy z textu, které jde natočit telefonem"] }
 ] }
 Stejné pořadí jako skladby. Žádný jiný text.`;
   const raw = await ollamaChat(system, prompt);

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import CopyButton from "@/components/promo/CopyButton";
 import PromoHooks from "@/components/promo/PromoHooks";
 import PromoReels from "@/components/promo/PromoReels";
+import SongReadCard from "@/components/promo/SongReadCard";
 import SchedulePostModal from "@/components/promo/SchedulePostModal";
 import { Link } from "react-router-dom";
 
@@ -73,6 +74,7 @@ export default function TrackPromoModal({ track, onClose }) {
         key: track.key,
         genre: track.genre || [],
         lyrics: track.lyrics || "",
+        ai_brief: track.ai_brief || "",
         rating: track.rating,
         track_status: track.track_status,
         release_date: track.release_date,
@@ -145,11 +147,13 @@ export default function TrackPromoModal({ track, onClose }) {
             {loading ? "Generuji..." : `Generovat promo pro ${PLATFORMS.find(p => p.key === platform)?.label}`}
           </Button>
           <p className="text-[10px] text-muted-foreground text-center">
-            Kontext: celý text skladby · BPM · tónina · žánr{useAlbum && album ? " · album" : ""}
+            Kontext: celý text skladby · emoce a nejsilnější verše · BPM · tónina · žánr{useAlbum && album ? " · album" : ""}
           </p>
 
           {result && (
             <div className="space-y-4">
+              <SongReadCard read={result.song_read} />
+
               {savedNotice && (
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-600/30 bg-emerald-500/10 px-3 py-2 text-xs">
                   <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
