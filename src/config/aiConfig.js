@@ -10,8 +10,10 @@ const RETIRED_MODELS = [
 const MODELS = [
   { id: "deepseek-v4.1-flash", label: "DeepSeek 4.1 Flash", note: "Výchozí — rychlý, výborná čeština", group: "Doporučené" },
   { id: "kimi-k3.1-pro", label: "Kimi K3.1 Pro", note: "Nejlepší čeština, hluboké uvažování", group: "Doporučené" },
+  { id: "deepseek-v4-pro", label: "DeepSeek Pro", note: "Hlubší uvažování, delší texty", group: "Nejvyšší kvalita" },
   { id: "glm-5.4", label: "GLM-5.4", note: "Precizní čeština, dlouhé texty", group: "Nejvyšší kvalita" },
   { id: "mistral-large-4", label: "Mistral Large 4", note: "Evropské jazyky, přirozený styl", group: "Nejvyšší kvalita" },
+  { id: "kimi-k3", label: "Kimi K3", note: "Rychlý, dobrá čeština", group: "Rychlé a levné" },
   { id: "minimax-m3.1-flash", label: "MiniMax M3.1 Flash", note: "Rychlý a levný, solidní čeština", group: "Rychlé a levné" },
 ];
 
