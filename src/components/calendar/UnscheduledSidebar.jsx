@@ -1,4 +1,20 @@
-import { Disc3, Music, Share2, Inbox } from "lucide-react";
+import { Disc3, Music, Share2, Flag, Megaphone, Inbox } from "lucide-react";
+
+const ICONS = {
+  album: Disc3,
+  post: Share2,
+  milestone: Flag,
+  campaign: Megaphone,
+  track: Music,
+};
+
+function subtitle(item) {
+  if (item.type === "album") return "Album";
+  if (item.type === "post") return `Post · ${item.data.platform || ""}`;
+  if (item.type === "milestone") return `Milník · ${item.data.category || "jiné"}`;
+  if (item.type === "campaign") return "Kampaň";
+  return item.data.track_status || "track";
+}
 
 export default function UnscheduledSidebar({ items, onDragStart }) {
   if (items.length === 0) {
@@ -13,7 +29,7 @@ export default function UnscheduledSidebar({ items, onDragStart }) {
   return (
     <div className="space-y-2">
       {items.map(item => {
-        const Icon = item.type === "album" ? Disc3 : item.type === "post" ? Share2 : Music;
+        const Icon = ICONS[item.type] || Music;
         return (
           <div
             key={`${item.type}-${item.data.id}`}
@@ -26,7 +42,7 @@ export default function UnscheduledSidebar({ items, onDragStart }) {
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium truncate">{item.title}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">
-                  {item.type === "album" ? "Album" : item.type === "post" ? `Post · ${item.data.platform || ""}` : item.data.track_status || "track"}
+                  {subtitle(item)}
                 </p>
               </div>
             </div>

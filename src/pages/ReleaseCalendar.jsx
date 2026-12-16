@@ -15,19 +15,25 @@ export default function ReleaseCalendar() {
   const [tracks, setTracks] = useState([]);
   const [albums, setAlbums] = useState([]);
   const [posts, setPosts] = useState([]);
+  const [milestones, setMilestones] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [selected, setSelected] = useState(null);
 
   async function loadData() {
-    const [tr, al, po] = await Promise.all([
+    const [tr, al, po, mi, ca] = await Promise.all([
       base44.entities.Track.list(),
       base44.entities.Album.list(),
-      base44.entities.ContentPost.list("-created_date")
+      base44.entities.ContentPost.list("-created_date"),
+      base44.entities.ReleaseMilestone.list("-created_date"),
+      base44.entities.ContentCampaign.list("-created_date")
     ]);
     setTracks(tr);
     setAlbums(al);
     setPosts(po);
+    setMilestones(mi);
+    setCampaigns(ca);
     setLoading(false);
   }
 
@@ -59,8 +65,18 @@ export default function ReleaseCalendar() {
       title: p.hook || p.caption || "Příspěvek",
       data: { ...p, release_date: p.scheduled_date }
     }));
-    return [...albumItems, ...trackItems, ...postItems];
-  }, [tracks, albums, albumMap, posts]);
+    const milestoneItems = milestones.map(m => ({
+      type: "milestone",
+      title: m.title,
+      data: { ...m, release_date: m.scheduled_date }
+    }));
+    const campaignItems = campaigns.map(c => ({
+      type: "campaign",
+      title: c.name,
+      data: c
+    }));
+    return [...albumItems, ...campaignItems, ...trackItems, ...postItems, ...milestoneItems];
+  }, [tracks, albums, albumMap, posts, milestones, campaigns]);
 
   const scheduled = allItems.filter(it => it.data.release_date);
   const unscheduled = allItems.filter(it => !it.data.release_date);
@@ -83,6 +99,10 @@ export default function ReleaseCalendar() {
         await base44.entities.ContentPost.update(payload.id, { scheduled_date: iso, status: "scheduled" });
       } else if (payload.type === "track") {
         await base44.entities.Track.update(payload.id, { release_date: iso });
+      } else if (payload.type === "milestone") {
+        await base44.entities.ReleaseMilestone.update(payload.id, { scheduled_date: iso });
+      } else if (payload.type === "campaign") {
+        await base44.entities.ContentCampaign.update(payload.id, { release_date: iso });
       } else {
         await base44.entities.Album.update(payload.id, { release_date: iso });
       }
@@ -114,7 +134,7 @@ export default function ReleaseCalendar() {
         </div>
         <div className="flex-1">
           <h1 className="text-2xl font-bold tracking-tight">Kalendář vydání</h1>
-          <p className="text-xs text-muted-foreground">Releases a naplánované posty — přetáhni na den</p>
+          <p className="text-xs text-muted-foreground">Vydání, posty a milníky — přetáhni na den</p>
         </div>
         <Link
           to="/social-studio?tab=planner"
@@ -144,6 +164,8 @@ export default function ReleaseCalendar() {
 
         <div className="flex items-center gap-3 text-[10px] text-muted-foreground uppercase tracking-wider">
           <LegendDot className="bg-violet-500/30" label="Post" />
+          <LegendDot className="bg-sky-500/30" label="Milník" />
+          <LegendDot className="bg-orange-500/30" label="Kampaň" />
           <LegendDot className="bg-rose-500/30" label="Album" />
           <LegendDot className="bg-teal-500/30" label="Released" />
           <LegendDot className="bg-amber-500/30" label="Planned" />
@@ -183,7 +205,12 @@ export default function ReleaseCalendar() {
       )}
 
       {selected && (
-        <PillDetailPopup item={selected} albumMap={albumMap} onClose={() => setSelected(null)} />
+        <PillDetailPopup
+          item={selected}
+          albumMap={albumMap}
+          onClose={() => setSelected(null)}
+          onUpdated={loadData}
+        />
       )}
     </div>
   );

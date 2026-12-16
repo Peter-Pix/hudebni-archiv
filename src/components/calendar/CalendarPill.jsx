@@ -1,4 +1,4 @@
-import { Disc3, Music, Share2 } from "lucide-react";
+import { Disc3, Music, Share2, Flag, Megaphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STYLES = {
@@ -7,19 +7,30 @@ const STYLES = {
   planned: "bg-amber-500/20 text-amber-200 border-amber-500/30",
   in_progress: "bg-muted/60 text-muted-foreground border-border/40",
   post: "bg-violet-500/15 text-violet-800 border-violet-500/40",
+  milestone: "bg-sky-500/15 text-sky-800 border-sky-500/40",
+  campaign: "bg-orange-500/15 text-orange-800 border-orange-500/40",
 };
 
+const ICONS = {
+  album: Disc3,
+  post: Share2,
+  milestone: Flag,
+  campaign: Megaphone,
+  track: Music,
+};
+
+function getVariant(item) {
+  if (item.type === "album") return "album";
+  if (item.type === "post") return "post";
+  if (item.type === "milestone") return "milestone";
+  if (item.type === "campaign") return "campaign";
+  if (item.data.track_status === "released") return "released";
+  if (item.data.track_status === "done") return "planned";
+  return "in_progress";
+}
+
 export default function CalendarPill({ item, onDragStart, onClick }) {
-  const Icon = item.type === "album" ? Disc3 : item.type === "post" ? Share2 : Music;
-  const variant = item.type === "album"
-    ? "album"
-    : item.type === "post"
-      ? "post"
-      : item.data.track_status === "released"
-        ? "released"
-        : item.data.track_status === "done"
-          ? "planned"
-          : "in_progress";
+  const Icon = ICONS[item.type] || Music;
 
   return (
     <button
@@ -28,7 +39,7 @@ export default function CalendarPill({ item, onDragStart, onClick }) {
       onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
       className={cn(
         "w-full flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border truncate cursor-grab active:cursor-grabbing transition-colors hover:brightness-125",
-        STYLES[variant]
+        STYLES[getVariant(item)]
       )}
       title={item.title}
     >
