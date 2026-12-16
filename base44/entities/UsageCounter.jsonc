@@ -2,6 +2,10 @@
   "name": "UsageCounter",
   "type": "object",
   "properties": {
+    "owner_id": {
+      "type": "string",
+      "title": "Vlastn\u00edk (ID u\u017eivatele)"
+    },
     "daily_count": {
       "type": "number",
       "title": "Denn\u00ed po\u010det vol\u00e1n\u00ed",
@@ -43,15 +47,35 @@
   },
   "required": [],
   "rls": {
-    "create": true,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "read": {
-      "created_by_id": "{{user.id}}"
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "update": {
-      "created_by_id": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
-      "created_by_id": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }
