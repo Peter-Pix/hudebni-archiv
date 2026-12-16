@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Loader2, Sparkles, Save, Check } from "lucide-react";
+import { Loader2, Sparkles, CalendarPlus, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import SchedulePostDialog from "./SchedulePostDialog";
 import { PLATFORMS, generatePostSeries } from "@/lib/agents/socialAgents";
 
 export default function CampaignSeriesGenerator({ campaign }) {
@@ -12,6 +13,7 @@ export default function CampaignSeriesGenerator({ campaign }) {
   const [series, setSeries] = useState(null);
   const [savedIdx, setSavedIdx] = useState(new Set());
   const [voice, setVoice] = useState(null);
+  const [scheduling, setScheduling] = useState(null);
 
   useEffect(() => {
     base44.entities.ArtistVoice.list("-created_date", 1).then(items => setVoice(items[0] || null));
@@ -26,8 +28,8 @@ export default function CampaignSeriesGenerator({ campaign }) {
     setLoading(false);
   }
 
-  async function saveToBank(post, idx) {
-    await base44.entities.ContentPost.create({
+  function draftFor(post) {
+    return {
       track_id: campaign.track_id || null,
       album_id: campaign.album_id || null,
       campaign_id: campaign.id,
@@ -37,9 +39,7 @@ export default function CampaignSeriesGenerator({ campaign }) {
       hashtags: post.hashtags || [],
       hook: campaign.goal || campaign.name,
       notes: post.note || "",
-      status: "draft"
-    });
-    setSavedIdx(prev => new Set([...prev, idx]));
+    };
   }
 
   return (
@@ -88,11 +88,11 @@ export default function CampaignSeriesGenerator({ campaign }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => saveToBank(post, i)}
+                  onClick={() => setScheduling({ post, idx: i })}
                   disabled={savedIdx.has(i)}
                   className="h-7 gap-1.5"
                 >
-                  {savedIdx.has(i) ? <><Check className="w-3 h-3" /> Uloženo</> : <><Save className="w-3 h-3" /> Do Content Banku</>}
+                  {savedIdx.has(i) ? <><Check className="w-3 h-3" /> Naplánováno</> : <><CalendarPlus className="w-3 h-3" /> Naplánovat</>}
                 </Button>
               </div>
               <p className="text-sm">{post.caption}</p>
@@ -105,6 +105,19 @@ export default function CampaignSeriesGenerator({ campaign }) {
             </div>
           ))}
         </div>
+      )}
+
+      {scheduling && (
+        <SchedulePostDialog
+          title={`${campaign.name} · den ${scheduling.post.day}`}
+          draft={draftFor(scheduling.post)}
+          defaultDate={campaign.release_date || ""}
+          onClose={() => setScheduling(null)}
+          onSaved={() => {
+            setSavedIdx(prev => new Set([...prev, scheduling.idx]));
+            setScheduling(null);
+          }}
+        />
       )}
     </div>
   );

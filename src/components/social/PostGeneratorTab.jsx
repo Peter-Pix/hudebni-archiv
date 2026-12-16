@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Sparkles, Loader2, Save, RefreshCw, Check } from "lucide-react";
+import { Sparkles, Loader2, Save, RefreshCw, Check, CalendarPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import SourceSelector from "./SourceSelector";
@@ -10,6 +10,7 @@ import VideoConceptCard from "./VideoConceptCard";
 import { analyzeSongContext, generateCaption, generateVideoConcept } from "@/lib/agents/socialAgents";
 import VisualGenerator from "./VisualGenerator";
 import SongBriefCard from "./SongBriefCard";
+import SchedulePostDialog from "./SchedulePostDialog";
 
 function parseBrief(raw) {
   try {
@@ -29,6 +30,7 @@ export default function PostGeneratorTab({ preselectTrackId }) {
   const [result, setResult] = useState(null);
   const [videoConcept, setVideoConcept] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   const [songBrief, setSongBrief] = useState(null);
   const [voice, setVoice] = useState(null);
 
@@ -161,16 +163,38 @@ export default function PostGeneratorTab({ preselectTrackId }) {
             postType={postType}
           />
 
-          <div className="flex gap-2">
-            <Button onClick={saveDraft} disabled={saved} className="gap-1.5">
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setScheduling(true)} className="gap-1.5">
+              <CalendarPlus className="w-3.5 h-3.5" />
+              Naplánovat
+            </Button>
+            <Button variant="outline" onClick={saveDraft} disabled={saved} className="gap-1.5">
               {saved ? <><Check className="w-3.5 h-3.5" /> Uloženo</> : <><Save className="w-3.5 h-3.5" /> Uložit jako draft</>}
             </Button>
-            <Button variant="outline" onClick={runGenerate} disabled={generating} className="gap-1.5">
+            <Button variant="ghost" onClick={runGenerate} disabled={generating} className="gap-1.5">
               <RefreshCw className="w-3.5 h-3.5" />
               Generovat znovu
             </Button>
           </div>
         </div>
+      )}
+
+      {scheduling && result && (
+        <SchedulePostDialog
+          title={source.title || "Skladba"}
+          draft={{
+            track_id: source.type === "track" ? source.refId : null,
+            album_id: source.type === "album" ? source.refId : null,
+            platform,
+            post_type: postType,
+            caption: result.caption,
+            hashtags: result.hashtags || [],
+            hook,
+            video_concept: videoConcept ? JSON.stringify(videoConcept) : null,
+          }}
+          onClose={() => setScheduling(false)}
+          onSaved={() => setScheduling(false)}
+        />
       )}
     </div>
   );

@@ -7,7 +7,9 @@ import SurfaceCard from "@/components/ui/surface-card";
 import CampaignCreator from "./CampaignCreator";
 import CampaignTimeline from "./CampaignTimeline";
 import CampaignSeriesGenerator from "./CampaignSeriesGenerator";
+import CampaignWorkList from "./CampaignWorkList";
 import SaveAsTemplate from "./SaveAsTemplate";
+import { campaignItems, campaignProgress, CAMPAIGN_STATUS_LABELS } from "@/lib/campaignProgress";
 
 const STATUS_COLORS = {
   planning: "bg-muted/40 text-muted-foreground border-border/50",
@@ -17,12 +19,20 @@ const STATUS_COLORS = {
 
 export default function CampaignsTab() {
   const [campaigns, setCampaigns] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [milestones, setMilestones] = useState([]);
   const [creating, setCreating] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
 
   async function load() {
-    const data = await base44.entities.ContentCampaign.list("-created_date");
-    setCampaigns(data);
+    const [ca, po, mi] = await Promise.all([
+      base44.entities.ContentCampaign.list("-created_date"),
+      base44.entities.ContentPost.list("-created_date"),
+      base44.entities.ReleaseMilestone.list("-created_date"),
+    ]);
+    setCampaigns(ca);
+    setPosts(po);
+    setMilestones(mi);
   }
 
   useEffect(() => { load(); }, []);
@@ -30,39 +40,58 @@ export default function CampaignsTab() {
   async function handleDelete(id) {
     if (!confirm("Smazat kampaň?")) return;
     await base44.entities.ContentCampaign.delete(id);
-    if (selected?.id === id) setSelected(null);
+    if (selectedId === id) setSelectedId(null);
     load();
   }
 
   function onSaved(c) {
     setCreating(false);
-    setSelected(c);
+    setSelectedId(c.id);
     load();
   }
 
+  const selected = selectedId ? campaigns.find(c => c.id === selectedId) : null;
+
   // Detail view
   if (selected) {
+    const items = campaignItems(posts, milestones, selected.id);
+    const progress = campaignProgress(items);
     let plan = null;
     try { plan = JSON.parse(selected.campaign_data || "null"); } catch { plan = null; }
+
     return (
       <div className="space-y-5">
-        <button onClick={() => setSelected(null)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+        <button onClick={() => setSelectedId(null)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-3.5 h-3.5" /> Zpět na seznam
         </button>
+
         <SurfaceCard padded className="p-5">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight">{selected.name}</h2>
+          <div className="flex items-start justify-between mb-4 gap-3">
+            <div className="min-w-0">
+              <h2 className="text-xl font-semibold tracking-tight truncate">{selected.name}</h2>
               <p className="text-xs text-muted-foreground mt-1">
                 Vydání: {selected.release_date || "—"} · {selected.duration_weeks} týdnů
               </p>
             </div>
-            <span className={cn("text-[10px] uppercase px-2 py-1 rounded-full border", STATUS_COLORS[selected.status] || STATUS_COLORS.planning)}>
-              {selected.status}
+            <span className={cn("text-[10px] uppercase px-2 py-1 rounded-full border shrink-0", STATUS_COLORS[progress.status] || STATUS_COLORS.planning)}>
+              {CAMPAIGN_STATUS_LABELS[progress.status]}
             </span>
           </div>
           {selected.goal && <p className="text-sm text-foreground/70 italic mb-4">"{selected.goal}"</p>}
-          {plan && <CampaignTimeline plan={plan} />}
+
+          <CampaignWorkList
+            campaign={selected}
+            posts={items.posts}
+            milestones={items.milestones}
+            onChanged={load}
+          />
+
+          {plan && (
+            <div className="pt-5 mt-5 border-t border-border/30">
+              <CampaignTimeline plan={plan} />
+            </div>
+          )}
+
           <div className="pt-4 mt-4 border-t border-border/30">
             <SaveAsTemplate
               durationWeeks={selected.duration_weeks}
@@ -106,32 +135,36 @@ export default function CampaignsTab() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {campaigns.map(c => (
-            <SurfaceCard key={c.id} className="group">
-              <button onClick={() => setSelected(c)} className="text-left w-full">
-                <div className="flex items-start justify-between mb-2">
-                  <h3 className="text-sm font-semibold flex-1 min-w-0 truncate">{c.name}</h3>
-                  <span className={cn("text-[9px] uppercase px-1.5 py-0.5 rounded border ml-2 shrink-0", STATUS_COLORS[c.status] || STATUS_COLORS.planning)}>
-                    {c.status}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-3">
-                  {c.release_date || "—"} · {c.duration_weeks} týdnů
-                </p>
-                <div className="w-full h-1.5 bg-muted/30 rounded-full overflow-hidden">
-                  <div className="h-full bg-primary/40" style={{
-                    width: c.status === "completed" ? "100%" : c.status === "active" ? "60%" : "20%"
-                  }} />
-                </div>
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); handleDelete(c.id); }}
-                className="mt-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-xs text-destructive hover:underline flex items-center gap-1"
-              >
-                <Trash2 className="w-3 h-3" /> Smazat
-              </button>
-            </SurfaceCard>
-          ))}
+          {campaigns.map(c => {
+            const progress = campaignProgress(campaignItems(posts, milestones, c.id));
+            return (
+              <SurfaceCard key={c.id} className="group">
+                <button onClick={() => setSelectedId(c.id)} className="text-left w-full">
+                  <div className="flex items-start justify-between mb-2">
+                    <h3 className="text-sm font-semibold flex-1 min-w-0 truncate">{c.name}</h3>
+                    <span className={cn("text-[9px] uppercase px-1.5 py-0.5 rounded border ml-2 shrink-0", STATUS_COLORS[progress.status] || STATUS_COLORS.planning)}>
+                      {CAMPAIGN_STATUS_LABELS[progress.status]}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-3">
+                    {c.release_date || "—"} · {c.duration_weeks} týdnů
+                  </p>
+                  <div className="w-full h-1.5 bg-muted/30 rounded-full overflow-hidden">
+                    <div className="h-full bg-primary/40" style={{ width: `${progress.percent}%` }} />
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1.5">
+                    {progress.done} z {progress.total} hotovo
+                  </p>
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); handleDelete(c.id); }}
+                  className="mt-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-xs text-destructive hover:underline flex items-center gap-1"
+                >
+                  <Trash2 className="w-3 h-3" /> Smazat
+                </button>
+              </SurfaceCard>
+            );
+          })}
         </div>
       )}
     </div>

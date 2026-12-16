@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Sparkles, Megaphone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import MonthGrid from "@/components/calendar/MonthGrid";
@@ -20,6 +20,9 @@ export default function ReleaseCalendar() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [campaignFilter, setCampaignFilter] = useState(
+    () => new URLSearchParams(window.location.search).get("campaign") || ""
+  );
 
   async function loadData() {
     const [tr, al, po, mi, ca] = await Promise.all([
@@ -78,8 +81,26 @@ export default function ReleaseCalendar() {
     return [...albumItems, ...campaignItems, ...trackItems, ...postItems, ...milestoneItems];
   }, [tracks, albums, albumMap, posts, milestones, campaigns]);
 
-  const scheduled = allItems.filter(it => it.data.release_date);
-  const unscheduled = allItems.filter(it => !it.data.release_date);
+  const activeCampaign = campaignFilter ? campaigns.find(c => c.id === campaignFilter) : null;
+
+  const visibleItems = useMemo(() => {
+    if (!activeCampaign) return allItems;
+    return allItems.filter(it => {
+      if (it.type === "campaign") return it.data.id === activeCampaign.id;
+      if (it.data.campaign_id) return it.data.campaign_id === activeCampaign.id;
+      if (it.type === "track") return it.data.id === activeCampaign.track_id;
+      if (it.type === "album") return it.data.id === activeCampaign.album_id;
+      return false;
+    });
+  }, [allItems, activeCampaign]);
+
+  const scheduled = visibleItems.filter(it => it.data.release_date);
+  const unscheduled = visibleItems.filter(it => !it.data.release_date);
+
+  function clearCampaignFilter() {
+    setCampaignFilter("");
+    window.history.replaceState({}, "", "/calendar");
+  }
 
   function showToast(text) {
     setToast(text);
@@ -144,6 +165,19 @@ export default function ReleaseCalendar() {
           Naplánovat s AI
         </Link>
       </div>
+
+      {activeCampaign && (
+        <div className="flex items-center gap-2 mb-4 flex-wrap">
+          <span className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-orange-500/15 text-orange-800 border border-orange-500/30">
+            <Megaphone className="w-3 h-3" />
+            {activeCampaign.name}
+            <button onClick={clearCampaignFilter} className="hover:text-foreground">
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+          <span className="text-[11px] text-muted-foreground">jen položky této kampaně</span>
+        </div>
+      )}
 
       {/* Top bar */}
       <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">

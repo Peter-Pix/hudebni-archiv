@@ -7,7 +7,7 @@ import CopyButton from "@/components/promo/CopyButton";
 import PromoHooks from "@/components/promo/PromoHooks";
 import PromoReels from "@/components/promo/PromoReels";
 import SongReadCard from "@/components/promo/SongReadCard";
-import SchedulePostModal from "@/components/promo/SchedulePostModal";
+import SchedulePostDialog from "@/components/social/SchedulePostDialog";
 import { Link } from "react-router-dom";
 
 const PLATFORMS = [
@@ -261,14 +261,18 @@ export default function TrackPromoModal({ track, onClose }) {
         </div>
 
         {scheduling && (
-          <SchedulePostModal
-            track={track}
-            platform={platform}
-            caption={scheduling.caption}
-            hook={scheduling.hook}
-            videoConcept={scheduling.videoConcept}
-            hashtags={result?.hashtags || []}
-            defaultPostType={scheduling.postType}
+          <SchedulePostDialog
+            title={track.title}
+            draft={{
+              track_id: track.id,
+              album_id: track.album_id || null,
+              platform,
+              post_type: scheduling.postType,
+              caption: scheduling.caption,
+              hook: scheduling.hook,
+              video_concept: scheduling.videoConcept ? JSON.stringify(scheduling.videoConcept) : null,
+              hashtags: result?.hashtags || [],
+            }}
             onClose={() => setScheduling(null)}
             onSaved={() => { setScheduling(null); setSavedNotice(true); }}
           />
