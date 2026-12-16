@@ -215,7 +215,7 @@ export default function TrackDetail() {
       
 
       {/* Social content */}
-      <TrackSocialSection trackId={track.id} />
+      <TrackSocialSection trackId={track.id} releaseDate={track.release_date || ""} />
 
       {/* Notes */}
       <TrackNotes trackId={track.id} audioUrl={track.audio_file} />

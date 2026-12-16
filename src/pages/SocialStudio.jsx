@@ -63,6 +63,7 @@ export default function SocialStudio() {
           <ReleasePlannerWizard
             defaultReleaseDate={preselectReleaseDate}
             defaultAlbumId={preselectAlbumId}
+            defaultTrackId={preselectTrackId}
             onSavedRedirect={() => navigate("/calendar")}
           />
         </TabsContent>

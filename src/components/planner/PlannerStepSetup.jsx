@@ -80,9 +80,14 @@ export default function PlannerStepSetup({
           <Select value={trackId} onValueChange={setTrackId}>
             <SelectTrigger><SelectValue placeholder="Vyber skladbu..." /></SelectTrigger>
             <SelectContent>
-              {tracks.filter(t => !t.album_id).map(t => (
-                <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>
-              ))}
+              {tracks.map(t => {
+                const album = t.album_id ? albums.find(a => a.id === t.album_id) : null;
+                return (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.title}{album ? ` · ${album.title}` : ""}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </Field>

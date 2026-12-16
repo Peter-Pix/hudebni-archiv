@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Megaphone, ArrowUpRight } from "lucide-react";
+import { Megaphone, ArrowUpRight, CalendarPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function TrackSocialSection({ trackId }) {
+export default function TrackSocialSection({ trackId, releaseDate = "" }) {
   const navigate = useNavigate();
   const [counts, setCounts] = useState({ draft: 0, approved: 0 });
 
@@ -33,10 +33,21 @@ export default function TrackSocialSection({ trackId }) {
             <p className="text-muted-foreground text-[10px] mt-0.5">Posty napojené na tuto skladbu</p>
           </div>
         </div>
-        <Button size="sm" onClick={() => navigate(`/social-studio?track=${trackId}`)} className="gap-1.5">
-          <ArrowUpRight className="w-3.5 h-3.5" />
-          Otevřít Social Studio
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => navigate(`/social-studio?tab=planner&track=${trackId}${releaseDate ? `&release_date=${releaseDate}` : ""}`)}
+            className="gap-1.5"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" />
+            Naplánovat vydání
+          </Button>
+          <Button size="sm" onClick={() => navigate(`/social-studio?track=${trackId}`)} className="gap-1.5">
+            <ArrowUpRight className="w-3.5 h-3.5" />
+            Otevřít Social Studio
+          </Button>
+        </div>
       </div>
     </div>
   );

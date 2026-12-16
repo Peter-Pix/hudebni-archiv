@@ -9,16 +9,16 @@ import { cn } from "@/lib/utils";
 
 const STEPS = ["setup", "generating", "preview", "saving", "done"];
 
-export default function ReleasePlannerWizard({ defaultReleaseDate = "", defaultAlbumId = "", onSavedRedirect }) {
+export default function ReleasePlannerWizard({ defaultReleaseDate = "", defaultAlbumId = "", defaultTrackId = "", onSavedRedirect }) {
   const [albums, setAlbums] = useState([]);
   const [tracks, setTracks] = useState([]);
   const [voice, setVoice] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Setup state
-  const [mode, setMode] = useState("album");
+  const [mode, setMode] = useState(defaultTrackId ? "single" : "album");
   const [albumId, setAlbumId] = useState(defaultAlbumId);
-  const [trackId, setTrackId] = useState("");
+  const [trackId, setTrackId] = useState(defaultTrackId);
   const [singles, setSingles] = useState([]);
   const [releaseDate, setReleaseDate] = useState(defaultReleaseDate || todayPlus(56));
   const [weeks, setWeeks] = useState(8);
