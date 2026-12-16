@@ -1,16 +1,18 @@
 const DEFAULT_MODEL = "deepseek-v4.1-flash";
-const RETIRED_MODELS = ["gemini-3-flash-preview", "gemma3:12b", "gemma3:4b", "deepseek-v4-flash"];
+const RETIRED_MODELS = [
+  "gemini-3-flash-preview", "gemma3:12b", "gemma3:4b", "deepseek-v4-flash",
+  "openai/gpt-5.6-luna", "anthropic/claude-sonnet-4", "deepseek/deepseek-chat",
+  "deepseek/deepseek-r1", "openai/gpt-4o-mini", "meta-llama/llama-3.3-70b-instruct:free",
+];
 
 // Kurátorvý seznam modelů pro UI (routing je automatický podle ID modelu).
 // Ollama modely se načítají dynamicky v Settings — zde nejsou staticky.
 const MODELS = [
-  { id: "deepseek-v4.1-flash", label: "DeepSeek 4.1 Flash", note: "Výchozí — rychlý, výborná čeština, levný", group: "Doporučené" },
-  { id: "openai/gpt-5.6-luna", label: "GPT-5.6 Luna", note: "Rychlý, výborná čeština", group: "Doporučené" },
-  { id: "anthropic/claude-sonnet-4", label: "Claude Sonnet 4", note: "Nejkvalitnější čeština", group: "Nejvyšší kvalita" },
-  { id: "deepseek/deepseek-chat", label: "DeepSeek Chat", note: "Kvalitní, levný", group: "Nejvyšší kvalita" },
-  { id: "deepseek/deepseek-r1", label: "DeepSeek R1", note: "Uvažující model", group: "Nejvyšší kvalita" },
-  { id: "openai/gpt-4o-mini", label: "GPT-4o mini", note: "Rychlý, levný", group: "Rychlé a levné" },
-  { id: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B", note: "Zdarma, občas omezený", group: "Zdarma" },
+  { id: "deepseek-v4.1-flash", label: "DeepSeek 4.1 Flash", note: "Výchozí — rychlý, výborná čeština", group: "Doporučené" },
+  { id: "kimi-k3.1-pro", label: "Kimi K3.1 Pro", note: "Nejlepší čeština, hluboké uvažování", group: "Doporučené" },
+  { id: "glm-5.4", label: "GLM-5.4", note: "Precizní čeština, dlouhé texty", group: "Nejvyšší kvalita" },
+  { id: "mistral-large-4", label: "Mistral Large 4", note: "Evropské jazyky, přirozený styl", group: "Nejvyšší kvalita" },
+  { id: "minimax-m3.1-flash", label: "MiniMax M3.1 Flash", note: "Rychlý a levný, solidní čeština", group: "Rychlé a levné" },
 ];
 
 const DEFAULT_CONFIG = { model: DEFAULT_MODEL };

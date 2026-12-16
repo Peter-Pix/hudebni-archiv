@@ -1,13 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Save, CheckCircle2, Loader2, Sparkles, Info } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { saveAIConfig, aiChat, MODELS, RETIRED_MODELS } from "@/config/aiConfig";
+import { saveAIConfig, aiChat, MODELS } from "@/config/aiConfig";
 import { useAI } from "@/context/AIContext";
 
-const GROUPS = ["Doporučené", "Nejvyšší kvalita", "Rychlé a levné", "Zdarma", "Open-source"];
+const GROUPS = ["Doporučené", "Nejvyšší kvalita", "Rychlé a levné"];
 
 export default function Settings() {
   const { config, updateConfig } = useAI();
@@ -15,21 +14,6 @@ export default function Settings() {
   const [saved, setSaved] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
-  const [ollamaModels, setOllamaModels] = useState([]);
-  const [loadingOllama, setLoadingOllama] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await base44.functions.invoke("ollamaModels", {});
-        if (cancelled) return;
-        if (!res.data?.error) setOllamaModels((res.data?.models || []).filter(m => !RETIRED_MODELS.includes(m.id) && !MODELS.some(s => s.id === m.id)));
-      } catch { /* Ollama nedostupné — open-source skupina se nezobrazí */ }
-      if (!cancelled) setLoadingOllama(false);
-    })();
-    return () => { cancelled = true; };
-  }, []);
 
   function setField(key, value) {
     setDraft(d => ({ ...d, [key]: value }));
@@ -54,11 +38,6 @@ export default function Settings() {
     setTesting(false);
   }
 
-  function modelsForGroup(group) {
-    if (group === "Open-source") return ollamaModels.map(m => ({ id: m.id, label: m.label, note: "" }));
-    return MODELS.filter(m => m.group === group);
-  }
-
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
@@ -74,7 +53,7 @@ export default function Settings() {
       <div className="mb-6 bg-primary/5 border border-primary/20 rounded-xl p-3 flex items-start gap-2.5">
         <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
         <p className="text-xs text-foreground/80 leading-relaxed">
-          <strong>Výchozí:</strong> DeepSeek 4.1 Flash (rychlý, výborná čeština, nejnižší náklady). Pro nejvyšší kvalitu zvol Claude Sonnet 4.
+          <strong>Výchozí:</strong> DeepSeek 4.1 Flash (rychlý, výborná čeština, nejnižší náklady). Pro nejvyšší kvalitu zvol Kimi K3.1 Pro.
         </p>
       </div>
 
@@ -88,21 +67,16 @@ export default function Settings() {
           </SelectTrigger>
           <SelectContent>
             {GROUPS.map(group => {
-              const models = modelsForGroup(group);
-              const showLoading = group === "Open-source" && loadingOllama;
-              if (models.length === 0 && !showLoading) return null;
+              const models = MODELS.filter(m => m.group === group);
+              if (models.length === 0) return null;
               return (
                 <SelectGroup key={group}>
                   <SelectLabel>{group}</SelectLabel>
-                  {showLoading ? (
-                    <SelectItem disabled value="__loading">Načítám modely…</SelectItem>
-                  ) : (
-                    models.map(m => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.note ? `${m.label} — ${m.note}` : m.label}
-                      </SelectItem>
-                    ))
-                  )}
+                  {models.map(m => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.note ? `${m.label} — ${m.note}` : m.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               );
             })}
